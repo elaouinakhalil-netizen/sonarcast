@@ -48,6 +48,41 @@ jobs:
           python3 -c "import json; d=json.load(open('config.json')); print('config keys:', sorted(d))"
           python3 tools/setup_platforms.py android
 
+      - name: Release signing (upload key for Google Play)
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_PASSWORD" ]; then echo "No ANDROID_KEYSTORE_PASSWORD secret: debug signing"; exit 0; fi
+          base64 -d android-signing/upload-keystore.jks.enc.b64 | openssl enc -d -aes-256-cbc -pbkdf2 -iter 600000 -pass env:KEYSTORE_PASSWORD -out android/app/upload-keystore.jks
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=upload\nstoreFile=upload-keystore.jks\n' "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > android/key.properties
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/app/build.gradle.kts")
+          t = p.read_text()
+          if "keystoreProperties" not in t:
+              head = (
+                  "val keystoreProperties = java.util.Properties()\n"
+                  "val keystorePropertiesFile = rootProject.file(\"key.properties\")\n"
+                  "if (keystorePropertiesFile.exists()) { keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile)) }\n\n"
+              )
+              cfg = (
+                  "android {\n"
+                  "    signingConfigs {\n"
+                  "        create(\"release\") {\n"
+                  "            keyAlias = keystoreProperties[\"keyAlias\"] as String\n"
+                  "            keyPassword = keystoreProperties[\"keyPassword\"] as String\n"
+                  "            storeFile = file(keystoreProperties[\"storeFile\"] as String)\n"
+                  "            storePassword = keystoreProperties[\"storePassword\"] as String\n"
+                  "        }\n"
+                  "    }\n"
+              )
+              i = t.find("android {")
+              t = t[:i] + head + cfg + t[i + len("android {\n"):]
+              t = t.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
+              p.write_text(t)
+          print(t)
+          PY
+
       - name: Compile all plugins against a recent Android SDK
         run: |
           python3 - <<'PY'
@@ -74,7 +109,7 @@ jobs:
         run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.txt || true
 
       - name: Build APK
-        run: flutter build apk --release --dart-define-from-file=config.json
+        run: flutter build apk --release --dart-define-from-file=config.json --build-number=${{ github.run_number }}
 
       - uses: actions/upload-artifact@v4
         with:
@@ -94,6 +129,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          flutter build apk --release --dart-define-from-file=config.json --dart-define=PREVIEW_PREMIUM=true
+          flutter build apk --release --dart-define-from-file=config.json --build-number=${{ github.run_number }} --dart-define=PREVIEW_PREMIUM=true
           cp build/app/outputs/flutter-apk/app-release.apk SonarCast-Preview.apk
           gh release upload apk-latest SonarCast-Preview.apk --clobber
+
+      - name: Build the Google Play bundle (.aab)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          flutter build appbundle --release --dart-define-from-file=config.json --build-number=${{ github.run_number }}
+          cp build/app/outputs/bundle/release/app-release.aab SonarCast.aab
+          gh release upload apk-latest SonarCast.aab --clobber
