@@ -33,7 +33,11 @@ class EntitlementController extends ChangeNotifier {
   bool _loadingOffers = false;
   bool _busy = false;
 
-  bool get isPremium => _status.active || _debugPremium;
+  /// Preview builds (--dart-define=PREVIEW_PREMIUM=true) unlock everything so the
+  /// owner and testers can see every Premium feature without buying.
+  static const previewPremium = bool.fromEnvironment('PREVIEW_PREMIUM');
+
+  bool get isPremium => _status.active || _debugPremium || previewPremium;
   bool get isLifetime => _status.lifetime;
   PremiumStatus get status => _status;
   List<PlanOffer> get offers => _offers;
