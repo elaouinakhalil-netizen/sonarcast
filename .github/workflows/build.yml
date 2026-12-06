@@ -41,8 +41,11 @@ jobs:
           cache: true
 
       - name: Android folder, permissions, icon
+        env:
+          CONFIG_JSON: ${{ secrets.CONFIG_JSON }}
         run: |
-          echo '{}' > config.json
+          if [ -n "$CONFIG_JSON" ]; then printf '%s' "$CONFIG_JSON" > config.json; else echo '{}' > config.json; fi
+          python3 -c "import json; d=json.load(open('config.json')); print('config keys:', sorted(d))"
           python3 tools/setup_platforms.py android
 
       - name: Compile all plugins against a recent Android SDK
