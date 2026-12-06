@@ -45,6 +45,28 @@ jobs:
           echo '{}' > config.json
           python3 tools/setup_platforms.py android
 
+      - name: Compile all plugins against a recent Android SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("android/build.gradle.kts")
+          t = p.read_text()
+          block = (
+              "subprojects {\n"
+              "    afterEvaluate {\n"
+              "        extensions.findByName(\"android\")?.let { ext ->\n"
+              "            runCatching { ext.javaClass.getMethod(\"compileSdkVersion\", Int::class.javaPrimitiveType).invoke(ext, 36) }\n"
+              "        }\n"
+              "    }\n"
+              "}\n\n"
+          )
+          if "compileSdkVersion\", Int" not in t:
+              i = t.find("subprojects {")
+              t = t[:i] + block + t[i:] if i >= 0 else t + "\n" + block
+              p.write_text(t)
+          print(t)
+          PY
+
       - name: Analyze
         run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.txt || true
 
