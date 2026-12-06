@@ -78,3 +78,11 @@ jobs:
           name: SonarCast-APK
           path: build/app/outputs/flutter-apk/app-release.apk
           retention-days: 30
+
+      - name: Publish the APK as a direct download link
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk SonarCast.apk
+          gh release delete apk-latest -y --cleanup-tag || true
+          gh release create apk-latest SonarCast.apk --title "SonarCast APK (latest build)" --notes "Install on Android: download SonarCast.apk, open it and allow installing from this source." --latest
