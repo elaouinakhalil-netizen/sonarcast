@@ -1,0 +1,58 @@
+name: Build SonarCast APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Unpack the uploaded project zip (first run only)
+        run: |
+          z=$(ls sonarcast-*.zip 2>/dev/null | sort -V | tail -1 || true)
+          if [ -n "$z" ]; then
+            unzip -q -o "$z" -d /tmp/unz
+            rsync -a --exclude '.github/' /tmp/unz/sonarcast/ ./
+            git rm -q --cached sonarcast-*.zip || true
+            rm -f sonarcast-*.zip
+            git config user.name "sonarcast-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add -A
+            git commit -q -m "Unpack SonarCast project" || true
+            git push || true
+          fi
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Android folder, permissions, icon
+        run: |
+          echo '{}' > config.json
+          python3 tools/setup_platforms.py android
+
+      - name: Analyze
+        run: flutter analyze --no-fatal-infos --no-fatal-warnings 2>&1 | tee analyze.txt || true
+
+      - name: Build APK
+        run: flutter build apk --release --dart-define-from-file=config.json
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SonarCast-APK
+          path: build/app/outputs/flutter-apk/app-release.apk
+          retention-days: 30
