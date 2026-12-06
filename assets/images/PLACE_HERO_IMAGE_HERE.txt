@@ -1,0 +1,4 @@
+Drop your photorealistic hero image here as: hero.jpg
+
+Recommended: 1600x1000 px, golden-hour / dawn scene of an angler on a boat fighting a trophy fish.
+When hero.jpg is present the Home screen shows it; otherwise the animated vector golden-hour scene is used.

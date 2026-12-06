@@ -1,0 +1,28 @@
+SonarCast is the fishing companion that shows you where to fish, when fish bite and how to rig, wherever you are in the world.
+
+FISHING SPOTS NEAR YOU
+• Satellite map with beaches, jetties, breakwaters, harbours, rivers, wadis, dams and lakes from OpenStreetMap
+• One-tap directions with Google Maps, Waze or Apple Maps
+• Save any spot to "My spots" or save where you are standing in one tap
+• Drop your own private pins: your secret spots stay on your phone
+
+WHEN TO GO
+• Bite score built from light, pressure, wind, moon and tide
+• Minute-by-minute tides and a 15-day forecast
+• Solunar major and minor periods, moonrise and moonset
+• Live air and water temperature, wind, gusts, swell, UV and river flow
+
+HOW TO FISH
+• Sonar & UV visualizer: active depth and the right lure colour for today's light
+• Fish & bait guide with real photos, seasons, spawning periods, rigs and casting tips
+• Trip briefing with weather warnings and a smart gear checklist
+
+COMMUNITY
+• Share catches and talk tactics with anglers worldwide. Exact coordinates are never shared.
+
+PREMIUM
+Free to download. SonarCast Premium unlocks every spot in your country, unlimited saved spots, the sonar suite, solunar tables and the full 15-day outlook. Choose a yearly subscription with a free trial or a one-time lifetime purchase.
+The subscription renews automatically unless cancelled at least 24 hours before the end of the period. Manage or cancel it in your App Store / Google Play account settings.
+
+Always check local fishing rules and stay safe on rocks and boats. Forecasts are estimates, not for navigation.
+Map data © OpenStreetMap contributors.

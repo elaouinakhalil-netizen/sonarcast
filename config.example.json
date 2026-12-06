@@ -1,0 +1,21 @@
+{
+  "PUBLISHER_NAME": "Your Company Name (or your full legal name)",
+  "SUPPORT_EMAIL": "support@your-domain.com",
+  "GOVERNING_LAW": "Morocco",
+  "PRIVACY_URL": "https://YOUR-GITHUB-USER.github.io/sonarcast/privacy.html",
+  "TERMS_URL": "https://YOUR-GITHUB-USER.github.io/sonarcast/terms.html",
+
+  "SUPABASE_URL": "https://xxxx.supabase.co",
+  "SUPABASE_ANON_KEY": "eyJ... (anon public key, safe in the app)",
+
+  "RC_IOS_KEY": "appl_... (RevenueCat public iOS key)",
+  "RC_ANDROID_KEY": "goog_... (RevenueCat public Android key)",
+
+  "MAP_TILES_SAT": "https://api.maptiler.com/maps/hybrid/256/{z}/{x}/{y}.jpg?key=YOUR_MAPTILER_KEY",
+  "MAP_TILES_SAT_ROADS": "",
+  "MAP_TILES_SAT_LABELS": "",
+  "_note_map": "hybrid = satellite + roads + names in one layer, so the two overlays stay empty",
+
+  "WORLDTIDES_KEY": "",
+  "STORMGLASS_KEY": ""
+}

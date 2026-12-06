@@ -1,0 +1,25 @@
+# secrets: keep your real keys out of git
+config.json
+.env
+# Flutter / Dart
+.dart_tool/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+# atlas pipeline scratch
+atlas_work/
+atlas_out/
+# IDE / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
+ios/Pods/
+ios/.symlinks/
+android/.gradle/
+android/local.properties
+*.jks
+*.keystore
+key.properties
