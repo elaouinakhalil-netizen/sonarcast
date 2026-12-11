@@ -30,6 +30,22 @@ jobs:
             git push || true
           fi
 
+      - name: Apply uploaded patches (first run only)
+        run: |
+          shopt -s nullglob
+          files=(patches/*.patch.gz.b64)
+          if [ ${#files[@]} -gt 0 ]; then
+            for f in "${files[@]}"; do
+              base64 -d "$f" | gunzip | git apply --whitespace=nowarn
+              git rm -q "$f"
+            done
+            git config user.name "sonarcast-bot"
+            git config user.email "bot@users.noreply.github.com"
+            git add -A
+            git commit -q -m "Apply uploaded patches"
+            git push
+          fi
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
