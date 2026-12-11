@@ -59,8 +59,7 @@ abstract final class AppTheme {
       // Smooth, modern screen transitions on every platform.
       pageTransitionsTheme: const PageTransitionsTheme(builders: {
         TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
-        TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-        TargetPlatform.macOS: CupertinoPageTransitionsBuilder(),
+        TargetPlatform.iOS: FadeForwardsPageTransitionsBuilder(),
       }),
       appBarTheme: AppBarTheme(
         backgroundColor: Colors.transparent,
