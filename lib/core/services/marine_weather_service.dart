@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:http/http.dart' as http;
 
 import '../models/marine_conditions.dart';
+import 'cached_http_client.dart';
 
 class MarineWeatherException implements Exception {
   const MarineWeatherException(this.message);
@@ -27,7 +28,9 @@ class MarineWeatherService {
   final http.Client _client;
   static const _timeout = Duration(seconds: 15);
 
-  Future<MarineConditions> fetch(double latitude, double longitude) async {
+  /// [preferCache] returns the last saved copy at once (refreshed in the
+  /// background) so the app can paint before GPS and network answer.
+  Future<MarineConditions> fetch(double latitude, double longitude, {bool preferCache = false}) async {
     final lat = latitude.toStringAsFixed(4);
     final lon = longitude.toStringAsFixed(4);
 
@@ -54,17 +57,18 @@ class MarineWeatherService {
       'forecast_days': '3',
     });
 
-    final forecastFuture = _getJson(forecastUri);
-    final marineFuture = _getJsonOrNull(marineUri);
+    final headers = preferCache ? const {kPreferCacheHeader: '1'} : const <String, String>{};
+    final forecastFuture = _getJson(forecastUri, headers);
+    final marineFuture = _getJsonOrNull(marineUri, headers);
     final forecast = await forecastFuture;
     final marine = await marineFuture;
     return _parse(latitude, longitude, forecast, marine);
   }
 
-  Future<Map<String, dynamic>> _getJson(Uri uri) async {
+  Future<Map<String, dynamic>> _getJson(Uri uri, [Map<String, String> headers = const {}]) async {
     final http.Response response;
     try {
-      response = await _client.get(uri).timeout(_timeout);
+      response = await _client.get(uri, headers: {...headers}).timeout(_timeout);
     } on TimeoutException {
       throw const MarineWeatherException('Request timed out');
     } catch (e) {
@@ -81,9 +85,9 @@ class MarineWeatherService {
   }
 
   /// Marine data is optional: inland spots legitimately have none.
-  Future<Map<String, dynamic>?> _getJsonOrNull(Uri uri) async {
+  Future<Map<String, dynamic>?> _getJsonOrNull(Uri uri, [Map<String, String> headers = const {}]) async {
     try {
-      return await _getJson(uri);
+      return await _getJson(uri, headers);
     } catch (_) {
       return null;
     }

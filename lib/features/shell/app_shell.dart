@@ -1,5 +1,6 @@
 import '../settings/legal_screen.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/localization/app_localizations.dart';
@@ -82,7 +83,10 @@ class _AppShellState extends State<AppShell> {
         ),
         child: NavigationBar(
           selectedIndex: tab.index,
-          onDestinationSelected: (i) => shell.go(AppTab.values[i]),
+          onDestinationSelected: (i) {
+            if (i != tab.index) HapticFeedback.selectionClick();
+            shell.go(AppTab.values[i]);
+          },
           backgroundColor: p.backgroundDeep.withValues(alpha: 0.96),
           indicatorColor: p.accent.withValues(alpha: 0.18),
           surfaceTintColor: Colors.transparent,

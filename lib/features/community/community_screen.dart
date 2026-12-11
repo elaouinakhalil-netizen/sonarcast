@@ -8,6 +8,7 @@ import '../../core/settings/settings_controller.dart';
 import '../../core/theme/sonar_palette.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/glass_sheet.dart';
+import '../../shared/widgets/skeleton.dart';
 import 'catch_composer.dart';
 import 'community_controller.dart';
 import 'community_widgets.dart';
@@ -93,7 +94,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                     ),
                   const SizedBox(height: 12),
                   if (c.loading && c.catches.isEmpty && c.topics.isEmpty)
-                    const Padding(padding: EdgeInsets.all(32), child: Center(child: CircularProgressIndicator()))
+                    Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Skeleton.feed())
                   else if (c.hasError && c.catches.isEmpty && c.topics.isEmpty)
                     Center(
                       child: Column(
@@ -434,7 +435,7 @@ class _ThreadState extends State<_Thread> {
             future: _future,
             builder: (context, snap) {
               if (!snap.hasData) {
-                return const Padding(padding: EdgeInsets.all(16), child: Center(child: CircularProgressIndicator()));
+                return Padding(padding: const EdgeInsets.symmetric(vertical: 8), child: Skeleton.lines());
               }
               final list = snap.data!;
               if (list.isEmpty) {

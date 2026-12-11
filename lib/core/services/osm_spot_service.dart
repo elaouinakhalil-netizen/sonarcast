@@ -22,7 +22,7 @@ class OsmSpotService {
     defaultValue: 'https://overpass-api.de/api/interpreter',
   );
   static const _ttl = Duration(hours: 12);
-  static const _timeout = Duration(seconds: 30);
+  static const _timeout = Duration(seconds: 60);
 
   final http.Client _client;
   final Map<String, (DateTime, List<FishingSpot>)> _cache = {};

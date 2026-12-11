@@ -87,6 +87,7 @@ class HomeController extends ChangeNotifier {
     notifyListeners();
 
     try {
+      if (_snapshot == null) await _paintFromMemory();
       final location = await _location.current(forceRefresh: force);
       if (!location.ok) {
         _locationFailure = location.failure;
@@ -112,6 +113,24 @@ class HomeController extends ChangeNotifier {
     } finally {
       _refreshing = false;
       notifyListeners();
+    }
+  }
+
+  /// First launch of the day: show the last known place and its saved
+  /// conditions straight away, then let [refresh] replace them with live data.
+  Future<void> _paintFromMemory() async {
+    final fix = _location.rememberedFix;
+    if (fix == null) return;
+    try {
+      final conditions = await _weather
+          .fetch(fix.latitude!, fix.longitude!, preferCache: true)
+          .timeout(const Duration(seconds: 3));
+      if (_snapshot != null) return;
+      _snapshot = HomeSnapshot.derive(conditions: conditions, place: _location.rememberedPlace);
+      _status = HomeStatus.ready;
+      notifyListeners();
+    } catch (_) {
+      // Nothing saved yet: the normal path below fills the screen.
     }
   }
 

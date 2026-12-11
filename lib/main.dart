@@ -1,10 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' show Supabase;
 
+
 import 'core/services/atlas_service.dart';
+import 'core/services/cached_http_client.dart';
+import 'core/services/osm_spot_service.dart';
 
 import 'app.dart';
 import 'core/localization/locale_controller.dart';
@@ -32,16 +37,20 @@ Future<void> main() async {
   await SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
 
   final prefs = await SharedPreferences.getInstance();
-  final locationService = LocationService();
+  // One shared, cached HTTP client for every data source (instant repeat
+  // loads, offline fallback, request sharing between screens).
+  final http = await CachedHttpClient.create();
+  unawaited(http.prune());
+  final locationService = LocationService(prefs: prefs);
 
   final settings = SettingsController(prefs)..load();
   final localeController = LocaleController(prefs: prefs, locationService: locationService);
   final homeController = HomeController(
     locationService: locationService,
-    weatherService: MarineWeatherService(),
+    weatherService: MarineWeatherService(client: http),
   );
-  final forecastService = ForecastService();
-  final spotConditions = SpotConditionsService();
+  final forecastService = ForecastService(client: http);
+  final spotConditions = SpotConditionsService(client: http);
   final forecastController = ForecastController(
     locationService: locationService,
     forecastService: forecastService,
@@ -64,12 +73,13 @@ Future<void> main() async {
     locationService: locationService,
     store: SpotStore(prefs),
     conditionsService: spotConditions,
+    osmService: OsmSpotService(client: http),
     atlasService: AtlasService(client: communityRepo is SupabaseCommunityRepository ? Supabase.instance.client : null),
   );
 
-  // RevenueCat subscriptions.
+  // RevenueCat subscriptions: started after the first frame so the store
+  // never delays opening the app.
   final entitlements = EntitlementController(service: PurchaseService(), prefs: prefs);
-  await entitlements.init();
   spotsController.setPremium(entitlements.isPremium);
   entitlements.addListener(() => spotsController.setPremium(entitlements.isPremium));
 
@@ -90,7 +100,7 @@ Future<void> main() async {
         Provider<LocationService>.value(value: locationService),
         Provider<ForecastService>.value(value: forecastService),
         Provider<SpotConditionsService>.value(value: spotConditions),
-        Provider<SpeciesPhotoService>(create: (_) => SpeciesPhotoService(prefs)),
+        Provider<SpeciesPhotoService>(create: (_) => SpeciesPhotoService(prefs, client: http)),
       ],
       child: const SonarCastApp(),
     ),
@@ -99,4 +109,5 @@ Future<void> main() async {
   // Both share one in-flight GPS request, so the permission prompt appears once.
   localeController.initialize();
   homeController.refresh();
+  unawaited(entitlements.init());
 }

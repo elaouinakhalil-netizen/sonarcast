@@ -1,11 +1,13 @@
-import 'dart:ui' as ui;
-
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import '../../core/theme/sonar_palette.dart';
 
-/// Frosted-glass card with optional glow and tap feedback.
-class GlassCard extends StatelessWidget {
+/// Glass card with optional glow and a quick, tactile press response.
+///
+/// It draws the frosted look with gradients only (no live blur): a blur per
+/// card was the main cause of stutter when scrolling long screens on Android.
+class GlassCard extends StatefulWidget {
   const GlassCard({
     super.key,
     required this.child,
@@ -24,44 +26,67 @@ class GlassCard extends StatelessWidget {
   final bool strong;
 
   @override
+  State<GlassCard> createState() => _GlassCardState();
+}
+
+class _GlassCardState extends State<GlassCard> {
+  bool _pressed = false;
+
+  void _setPressed(bool v) {
+    if (_pressed != v && mounted) setState(() => _pressed = v);
+  }
+
+  @override
   Widget build(BuildContext context) {
     final p = context.palette;
-    final borderRadius = BorderRadius.circular(radius);
-    final glow = glowColor;
-    final fill = strong ? p.glassFillStrong : p.glassFill;
+    final borderRadius = BorderRadius.circular(widget.radius);
+    final glow = widget.glowColor;
+    final fill = widget.strong ? p.glassFillStrong : p.glassFill;
+    final dark = Theme.of(context).brightness == Brightness.dark;
+    final tappable = widget.onTap != null;
 
-    return DecoratedBox(
+    final card = DecoratedBox(
       decoration: BoxDecoration(
         borderRadius: borderRadius,
-        boxShadow: glow == null
-            ? null
-            : [BoxShadow(color: glow.withValues(alpha: 0.22), blurRadius: 28, spreadRadius: -6)],
+        color: dark ? p.background.withValues(alpha: 0.55) : null,
+        boxShadow: [
+          if (glow != null) BoxShadow(color: glow.withValues(alpha: 0.22), blurRadius: 28, spreadRadius: -6),
+          if (!dark) BoxShadow(color: p.textPrimary.withValues(alpha: 0.06), blurRadius: 18, offset: const Offset(0, 6)),
+        ],
       ),
-      child: ClipRRect(
-        borderRadius: borderRadius,
-        child: BackdropFilter(
-          filter: ui.ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-          child: Material(
-            type: MaterialType.transparency,
-            child: Ink(
-              decoration: BoxDecoration(
-                borderRadius: borderRadius,
-                gradient: LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [fill, fill.withValues(alpha: fill.a * 0.55)],
-                ),
-                border: Border.all(color: glow?.withValues(alpha: 0.45) ?? p.glassBorder),
-              ),
-              child: InkWell(
-                onTap: onTap,
-                borderRadius: borderRadius,
-                child: Padding(padding: padding, child: child),
-              ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: Ink(
+          decoration: BoxDecoration(
+            borderRadius: borderRadius,
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [fill, fill.withValues(alpha: fill.a * 0.5)],
             ),
+            border: Border.all(color: glow?.withValues(alpha: 0.45) ?? p.glassBorder),
+          ),
+          child: InkWell(
+            onTap: tappable
+                ? () {
+                    HapticFeedback.lightImpact();
+                    widget.onTap!();
+                  }
+                : null,
+            onHighlightChanged: tappable ? _setPressed : null,
+            borderRadius: borderRadius,
+            child: Padding(padding: widget.padding, child: widget.child),
           ),
         ),
       ),
+    );
+
+    if (!tappable) return card;
+    return AnimatedScale(
+      scale: _pressed ? 0.975 : 1,
+      duration: const Duration(milliseconds: 110),
+      curve: Curves.easeOut,
+      child: card,
     );
   }
 }

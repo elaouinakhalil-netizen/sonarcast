@@ -79,8 +79,9 @@ class _MapScreenState extends State<MapScreen> {
   void _onCameraMoved(MapCamera camera, bool hasGesture) {
     if (!hasGesture) return;
     _discoverDebounce?.cancel();
-    _discoverDebounce = Timer(const Duration(milliseconds: 900), () {
+    _discoverDebounce = Timer(const Duration(milliseconds: 350), () {
       if (!mounted) return;
+      setState(() {}); // re-pick the pins for the new view
       final spots = context.read<SpotsController>();
       spots.setMapCenter(camera.center.latitude, camera.center.longitude);
       if (camera.zoom >= 7) {
@@ -101,12 +102,24 @@ class _MapScreenState extends State<MapScreen> {
       return all.take(400).toList();
     }
     final dLat = (b.north - b.south) * 0.25, dLon = (b.east - b.west) * 0.25;
+    final south = b.south - dLat, north = b.north + dLat, west = b.west - dLon, east = b.east + dLon;
+    // When zoomed out, keep one pin per small screen cell so the map stays
+    // light and smooth; zooming in reveals the rest.
+    final cellLat = (north - south) / 18, cellLon = (east - west) / 12;
+    final usedCells = <int>{};
     final out = <SpotEntry>[];
     for (final e in all) {
       final s = e.spot;
-      final inside = s.latitude >= b.south - dLat && s.latitude <= b.north + dLat && s.longitude >= b.west - dLon && s.longitude <= b.east + dLon;
-      if (inside || s.isMine || s.origin == SpotOrigin.featured) out.add(e);
-      if (out.length >= 600) break;
+      final inside = s.latitude >= south && s.latitude <= north && s.longitude >= west && s.longitude <= east;
+      if (s.isMine) {
+        out.add(e);
+        continue;
+      }
+      if (!inside) continue;
+      final cell = ((s.latitude - south) / cellLat).floor() * 1000 + ((s.longitude - west) / cellLon).floor();
+      if (all.length > 150 && !usedCells.add(cell)) continue;
+      out.add(e);
+      if (out.length >= 260) break;
     }
     return out;
   }

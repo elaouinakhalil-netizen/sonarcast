@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:geocoding/geocoding.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 enum LocationFailure { serviceDisabled, denied, deniedForever, unavailable }
 
@@ -30,7 +31,35 @@ class PlaceInfo {
 /// Single source of truth for device position. Concurrent callers share one
 /// in-flight request so the permission dialog is only ever shown once.
 class LocationService {
+  LocationService({SharedPreferences? prefs}) : _prefs = prefs;
+
   static const _freshness = Duration(minutes: 5);
+  static const _kFix = 'location.last_fix';
+  static const _kPlace = 'location.last_place';
+
+  final SharedPreferences? _prefs;
+
+  /// The last GPS fix from any earlier session, so screens can paint at once
+  /// while the phone looks for a new one.
+  LocationResult? get rememberedFix {
+    final raw = _prefs?.getString(_kFix);
+    if (raw == null) return null;
+    final parts = raw.split(',');
+    if (parts.length != 2) return null;
+    final lat = double.tryParse(parts[0]);
+    final lon = double.tryParse(parts[1]);
+    return (lat == null || lon == null) ? null : LocationResult.success(lat, lon);
+  }
+
+  /// The place name saved with [rememberedFix].
+  PlaceInfo? get rememberedPlace {
+    final raw = _prefs?.getString(_kPlace);
+    if (raw == null) return null;
+    final parts = raw.split('|');
+    if (parts.length != 3) return null;
+    String? v(String x) => x.isEmpty ? null : x;
+    return PlaceInfo(countryCode: v(parts[0]), countryName: v(parts[1]), locality: v(parts[2]));
+  }
 
   Future<LocationResult>? _inFlight;
   LocationResult? _last;
@@ -65,10 +94,20 @@ class LocationService {
       if (permission == LocationPermission.deniedForever) {
         return _store(const LocationResult.failed(LocationFailure.deniedForever));
       }
+      // A fix the phone took in the last 10 minutes is good enough for
+      // fishing conditions and avoids waiting for the GPS chip.
+      try {
+        final known = await Geolocator.getLastKnownPosition();
+        if (known != null && DateTime.now().difference(known.timestamp).abs() < const Duration(minutes: 10)) {
+          return _store(LocationResult.success(known.latitude, known.longitude));
+        }
+      } catch (_) {
+        // Fall through to a fresh fix.
+      }
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
           accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 15),
+          timeLimit: Duration(seconds: 10),
         ),
       );
       return _store(LocationResult.success(position.latitude, position.longitude));
@@ -92,6 +131,7 @@ class LocationService {
   LocationResult _store(LocationResult result) {
     _last = result;
     _lastAt = DateTime.now();
+    if (result.ok) _prefs?.setString(_kFix, '${result.latitude},${result.longitude}');
     return result;
   }
 
@@ -110,6 +150,7 @@ class LocationService {
         locality: _firstNonEmpty([p.locality, p.subAdministrativeArea, p.administrativeArea, p.name]),
       );
       _placeCache[key] = info;
+      _prefs?.setString(_kPlace, '${info.countryCode ?? ''}|${info.countryName ?? ''}|${info.locality ?? ''}');
       return info;
     } catch (_) {
       return null;
