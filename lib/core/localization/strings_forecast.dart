@@ -43,6 +43,8 @@ enum F {
   reasonGoodSurf,
   reasonGlassySea,
   bestToday,
+  fishZone,
+  sonarBasis,
   background,
   bgPhoto,
   bgMine,
@@ -78,6 +80,8 @@ const Map<String, Map<F, String>> forecastStrings = {
 };
 
 const Map<F, String> _en = {
+  F.fishZone: "Fish likely between {a} and {b}",
+  F.sonarBasis: "Estimate for this spot right now, from water temperature ({w}), water clarity, daylight and UV index ({uv}).",
   F.background: "Background",
   F.bgPhoto: "Fishing photo",
   F.bgMine: "My photo",
@@ -143,6 +147,8 @@ const Map<F, String> _en = {
 };
 
 const Map<F, String> _ar = {
+  F.fishZone: "الحوت غالبا بين {a} و {b}",
+  F.sonarBasis: "تقدير لهاد البلاصة دابا، مبني على حرارة الما ({w})، صفا الما، الضو، ومؤشر الأشعة فوق البنفسجية ({uv}).",
   F.background: "الخلفية",
   F.bgPhoto: "صورة الصيد",
   F.bgMine: "صورتي",
@@ -208,6 +214,8 @@ const Map<F, String> _ar = {
 };
 
 const Map<F, String> _fr = {
+  F.fishZone: "Poissons probablement entre {a} et {b}",
+  F.sonarBasis: "Estimation pour ce lieu en ce moment, d'après la température de l'eau ({w}), la clarté, la lumière et l'indice UV ({uv}).",
   F.background: "Arrière-plan",
   F.bgPhoto: "Photo de pêche",
   F.bgMine: "Ma photo",
@@ -273,6 +281,8 @@ const Map<F, String> _fr = {
 };
 
 const Map<F, String> _es = {
+  F.fishZone: "Peces probablemente entre {a} y {b}",
+  F.sonarBasis: "Estimación para este lugar ahora, según la temperatura del agua ({w}), la claridad, la luz y el índice UV ({uv}).",
   F.background: "Fondo",
   F.bgPhoto: "Foto de pesca",
   F.bgMine: "Mi foto",
@@ -338,6 +348,8 @@ const Map<F, String> _es = {
 };
 
 const Map<F, String> _de = {
+  F.fishZone: "Fische wahrscheinlich zwischen {a} und {b}",
+  F.sonarBasis: "Schätzung für diesen Ort jetzt, aus Wassertemperatur ({w}), Sichttiefe, Tageslicht und UV-Index ({uv}).",
   F.background: "Hintergrund",
   F.bgPhoto: "Angelfoto",
   F.bgMine: "Mein Foto",
@@ -403,6 +415,8 @@ const Map<F, String> _de = {
 };
 
 const Map<F, String> _pt = {
+  F.fishZone: "Peixes provavelmente entre {a} e {b}",
+  F.sonarBasis: "Estimativa para este local agora, com base na temperatura da água ({w}), transparência, luz e índice UV ({uv}).",
   F.background: "Fundo",
   F.bgPhoto: "Foto de pesca",
   F.bgMine: "Minha foto",
@@ -468,6 +482,8 @@ const Map<F, String> _pt = {
 };
 
 const Map<F, String> _ja = {
+  F.fishZone: "魚はおそらく{a}〜{b}",
+  F.sonarBasis: "この場所の現在の推定です。水温（{w}）、透明度、日照、UV指数（{uv}）に基づきます。",
   F.background: "背景",
   F.bgPhoto: "釣りの写真",
   F.bgMine: "自分の写真",
@@ -533,6 +549,8 @@ const Map<F, String> _ja = {
 };
 
 const Map<F, String> _ru = {
+  F.fishZone: "Рыба скорее всего на {a}–{b}",
+  F.sonarBasis: "Оценка для этого места сейчас: по температуре воды ({w}), прозрачности, освещённости и УФ-индексу ({uv}).",
   F.background: "Фон",
   F.bgPhoto: "Фото рыбалки",
   F.bgMine: "Моё фото",
@@ -598,6 +616,8 @@ const Map<F, String> _ru = {
 };
 
 const Map<F, String> _it = {
+  F.fishZone: "Pesci probabilmente tra {a} e {b}",
+  F.sonarBasis: "Stima per questo luogo ora, basata su temperatura dell'acqua ({w}), limpidezza, luce e indice UV ({uv}).",
   F.background: "Sfondo",
   F.bgPhoto: "Foto di pesca",
   F.bgMine: "La mia foto",
@@ -663,6 +683,8 @@ const Map<F, String> _it = {
 };
 
 const Map<F, String> _ko = {
+  F.fishZone: "물고기는 아마 {a}~{b}",
+  F.sonarBasis: "지금 이 장소의 추정치입니다. 수온({w}), 투명도, 일조, 자외선 지수({uv}) 기준.",
   F.background: "배경",
   F.bgPhoto: "낚시 사진",
   F.bgMine: "내 사진",

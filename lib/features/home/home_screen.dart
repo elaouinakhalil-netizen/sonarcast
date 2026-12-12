@@ -25,6 +25,8 @@ import 'home_labels.dart';
 import 'widgets/condition_grid.dart';
 import 'widgets/detail_sheets.dart';
 import 'widgets/lure_card.dart';
+import 'widgets/sonar_visualizer.dart';
+import '../premium/premium_gate.dart';
 import '../shell/shell_controller.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -351,6 +353,102 @@ class _HomeBody extends StatelessWidget {
             padding: const EdgeInsets.only(top: 8),
             child: Text(l.t(S.inlandNote), style: textTheme.bodySmall),
           ),
+
+        // Underwater view: where the fish likely sit and how deep UV light
+        // reaches right now, with what the estimate is based on.
+        SectionHeader(title: l.t(S.sonarTitle), badge: PremiumBadge(label: l.t(S.premium))),
+        PremiumGate(
+          feature: l.t(S.sonarTitle),
+          minHeight: 360,
+          child: GlassCard(
+            padding: const EdgeInsets.fromLTRB(12, 14, 12, 12),
+            glowColor: p.accent,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      width: 34,
+                      height: 34,
+                      decoration: BoxDecoration(color: p.sonar.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(10)),
+                      child: Icon(Icons.radar_rounded, size: 20, color: p.sonar),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            l.t(F.fishZone, {
+                              'a': units.depth(snapshot.sonar.zoneTop),
+                              'b': units.depth(snapshot.sonar.zoneBottom),
+                            }),
+                            style: textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+                          ),
+                          Text(l.t(S.sonarSubtitle), style: textTheme.bodySmall?.copyWith(fontSize: 11)),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: SonarVisualizer(
+                    environment: snapshot.sonar,
+                    depthLabel: units.depth,
+                    height: 260,
+                    onFishTap: (depth) => showSonarDetail(context, fishDepth: depth),
+                    onWaterTap: (depth) => showSonarDetail(context, tappedDepth: depth),
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    _SonarChip(
+                      color: p.sonar,
+                      icon: Icons.set_meal_rounded,
+                      label: '${l.t(S.activeZone)} ${units.depth(snapshot.sonar.zoneTop)}–${units.depth(snapshot.sonar.zoneBottom)}',
+                      onTap: () => showSonarDetail(context),
+                    ),
+                    _SonarChip(
+                      color: p.uv,
+                      icon: Icons.wb_sunny_outlined,
+                      label: '${l.t(S.uvPenetration)} ${units.depth(snapshot.sonar.uvPenetrationDepth)}',
+                      onTap: () => showConditionDetail(context, ConditionMetric.uv),
+                    ),
+                    _SonarChip(
+                      color: p.accent,
+                      icon: Icons.water_drop_outlined,
+                      label: '${l.t(S.clarity)}: ${l.t(clarityLabel(snapshot.clarity))}',
+                      onTap: () => showSonarDetail(context),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(Icons.info_outline_rounded, size: 14, color: p.textSecondary),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        l.t(F.sonarBasis, {
+                          'w': c.waterTemp == null ? '—' : units.temp(c.waterTemp!),
+                          'uv': c.uvIndex.toStringAsFixed(0),
+                        }),
+                        style: textTheme.bodySmall?.copyWith(fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
 
         // 4. Moon and sun.
         SectionHeader(title: '${l.t(S.moon)} · ${l.t(F.solunar)}'),
@@ -741,6 +839,39 @@ class _TripRow extends StatelessWidget {
           onTap: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const GearScreen())),
         ),
       ],
+    );
+  }
+}
+
+class _SonarChip extends StatelessWidget {
+  const _SonarChip({required this.color, required this.icon, required this.label, required this.onTap});
+
+  final Color color;
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: color.withValues(alpha: 0.12),
+          border: Border.all(color: color.withValues(alpha: 0.45)),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, size: 14, color: color),
+            const SizedBox(width: 6),
+            Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color, fontWeight: FontWeight.w700)),
+          ],
+        ),
+      ),
     );
   }
 }
