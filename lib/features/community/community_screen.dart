@@ -45,6 +45,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
+        backgroundColor: Colors.transparent,
         floatingActionButton: FloatingActionButton.extended(
           onPressed: _compose,
           icon: Icon(_tab == 0 ? Icons.add_a_photo_rounded : Icons.edit_note_rounded),
@@ -55,7 +56,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [p.background, p.backgroundDeep],
+              colors: const [Colors.transparent, Colors.transparent],
             ),
           ),
           child: SafeArea(

@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/localization/app_localizations.dart';
 import '../../core/theme/sonar_palette.dart';
+import '../../shared/widgets/app_background.dart';
 import '../forecast/forecast_controller.dart';
 import '../forecast/forecast_screen.dart';
 import '../home/home_screen.dart';
@@ -72,7 +73,11 @@ class _AppShellState extends State<AppShell> {
         );
 
     return Scaffold(
-      body: PopScope(
+      body: Stack(
+        fit: StackFit.expand,
+        children: [
+          const Positioned.fill(child: AppBackground()),
+          PopScope(
         // Android back from the Tides page returns to Today instead of closing the app.
         canPop: tab != AppTab.tides,
         onPopInvokedWithResult: (didPop, _) {
@@ -82,6 +87,8 @@ class _AppShellState extends State<AppShell> {
           index: tab.index,
           children: const [HomeScreen(), ForecastScreen(), MapScreen(), LibraryScreen(), CommunityScreen()],
         ),
+      ),
+        ],
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(

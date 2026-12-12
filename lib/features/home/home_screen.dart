@@ -9,6 +9,7 @@ import '../../core/settings/settings_controller.dart';
 import '../../core/theme/sonar_palette.dart';
 import '../../core/engine/lunar_engine.dart';
 import '../../core/models/tide.dart';
+import '../../shared/widgets/app_background.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/section_header.dart';
 import '../forecast/forecast_controller.dart';
@@ -57,7 +58,7 @@ class HomeScreen extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        backgroundColor: p.backgroundDeep,
+        backgroundColor: Colors.transparent,
         body: SafeArea(
           bottom: false,
           child: RefreshIndicator(
@@ -436,6 +437,15 @@ class _HomeBody extends StatelessWidget {
         // 7. Trip tools.
         const SizedBox(height: 22),
         const _TripRow(),
+        if (context.watch<SettingsController>().background == BackgroundChoice.photo)
+          Padding(
+            padding: const EdgeInsets.only(top: 18),
+            child: Text(
+              kDefaultBackgroundCredit,
+              textAlign: TextAlign.center,
+              style: textTheme.bodySmall?.copyWith(fontSize: 10, color: p.textSecondary.withValues(alpha: 0.8)),
+            ),
+          ),
       ],
     );
   }

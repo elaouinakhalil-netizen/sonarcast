@@ -43,6 +43,10 @@ enum F {
   reasonGoodSurf,
   reasonGlassySea,
   bestToday,
+  background,
+  bgPhoto,
+  bgMine,
+  bgNone,
   nextDays,
   lunarTitle,
   moonCalendar,
@@ -74,6 +78,10 @@ const Map<String, Map<F, String>> forecastStrings = {
 };
 
 const Map<F, String> _en = {
+  F.background: "Background",
+  F.bgPhoto: "Fishing photo",
+  F.bgMine: "My photo",
+  F.bgNone: "None",
   F.bestToday: "Best times today",
   F.nextDays: "Next days",
   F.reasonRoughSea: "Rough sea",
@@ -135,6 +143,10 @@ const Map<F, String> _en = {
 };
 
 const Map<F, String> _ar = {
+  F.background: "الخلفية",
+  F.bgPhoto: "صورة الصيد",
+  F.bgMine: "صورتي",
+  F.bgNone: "بلا صورة",
   F.bestToday: "أحسن أوقات اليوم",
   F.nextDays: "الأيام الجاية",
   F.reasonRoughSea: "بحر هائج",
@@ -196,6 +208,10 @@ const Map<F, String> _ar = {
 };
 
 const Map<F, String> _fr = {
+  F.background: "Arrière-plan",
+  F.bgPhoto: "Photo de pêche",
+  F.bgMine: "Ma photo",
+  F.bgNone: "Aucune",
   F.bestToday: "Meilleurs moments du jour",
   F.nextDays: "Prochains jours",
   F.reasonRoughSea: "Mer agitée",
@@ -257,6 +273,10 @@ const Map<F, String> _fr = {
 };
 
 const Map<F, String> _es = {
+  F.background: "Fondo",
+  F.bgPhoto: "Foto de pesca",
+  F.bgMine: "Mi foto",
+  F.bgNone: "Ninguno",
   F.bestToday: "Mejores horas de hoy",
   F.nextDays: "Próximos días",
   F.reasonRoughSea: "Mar agitado",
@@ -318,6 +338,10 @@ const Map<F, String> _es = {
 };
 
 const Map<F, String> _de = {
+  F.background: "Hintergrund",
+  F.bgPhoto: "Angelfoto",
+  F.bgMine: "Mein Foto",
+  F.bgNone: "Keiner",
   F.bestToday: "Beste Zeiten heute",
   F.nextDays: "Nächste Tage",
   F.reasonRoughSea: "Raue See",
@@ -379,6 +403,10 @@ const Map<F, String> _de = {
 };
 
 const Map<F, String> _pt = {
+  F.background: "Fundo",
+  F.bgPhoto: "Foto de pesca",
+  F.bgMine: "Minha foto",
+  F.bgNone: "Nenhum",
   F.bestToday: "Melhores horas hoje",
   F.nextDays: "Próximos dias",
   F.reasonRoughSea: "Mar agitado",
@@ -440,6 +468,10 @@ const Map<F, String> _pt = {
 };
 
 const Map<F, String> _ja = {
+  F.background: "背景",
+  F.bgPhoto: "釣りの写真",
+  F.bgMine: "自分の写真",
+  F.bgNone: "なし",
   F.bestToday: "今日のベストタイム",
   F.nextDays: "今後の予報",
   F.reasonRoughSea: "海が荒れている",
@@ -501,6 +533,10 @@ const Map<F, String> _ja = {
 };
 
 const Map<F, String> _ru = {
+  F.background: "Фон",
+  F.bgPhoto: "Фото рыбалки",
+  F.bgMine: "Моё фото",
+  F.bgNone: "Без фона",
   F.bestToday: "Лучшее время сегодня",
   F.nextDays: "Ближайшие дни",
   F.reasonRoughSea: "Сильное волнение",
@@ -562,6 +598,10 @@ const Map<F, String> _ru = {
 };
 
 const Map<F, String> _it = {
+  F.background: "Sfondo",
+  F.bgPhoto: "Foto di pesca",
+  F.bgMine: "La mia foto",
+  F.bgNone: "Nessuno",
   F.bestToday: "Orari migliori di oggi",
   F.nextDays: "Prossimi giorni",
   F.reasonRoughSea: "Mare mosso",
@@ -623,6 +663,10 @@ const Map<F, String> _it = {
 };
 
 const Map<F, String> _ko = {
+  F.background: "배경",
+  F.bgPhoto: "낚시 사진",
+  F.bgMine: "내 사진",
+  F.bgNone: "없음",
   F.bestToday: "오늘의 최적 시간",
   F.nextDays: "다음 며칠",
   F.reasonRoughSea: "거친 바다",

@@ -37,12 +37,13 @@ class ForecastScreen extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
+        backgroundColor: Colors.transparent,
         body: DecoratedBox(
           decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [p.background, p.backgroundDeep],
+              colors: const [Colors.transparent, Colors.transparent],
             ),
           ),
           child: SafeArea(

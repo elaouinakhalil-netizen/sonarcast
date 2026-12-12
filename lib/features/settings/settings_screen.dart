@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/localization/app_localizations.dart';
@@ -64,6 +68,8 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
           ),
+          SectionHeader(title: l.t(F.background)),
+          const _BackgroundCard(),
           SectionHeader(title: l.t(S.language)),
           GlassCard(
             padding: const EdgeInsets.symmetric(vertical: 6),
@@ -337,6 +343,58 @@ class _AccountCardState extends State<_AccountCard> {
             onTap: _deleting ? null : _deleteEverything,
           ),
         ],
+      ),
+    );
+  }
+}
+
+
+/// Choose what is behind the main screens: the fishing photo, your own photo
+/// (picked from the gallery and copied into the app), or nothing.
+class _BackgroundCard extends StatelessWidget {
+  const _BackgroundCard();
+
+  Future<void> _pickOwn(BuildContext context) async {
+    final settings = context.read<SettingsController>();
+    final file = await ImagePicker().pickImage(source: ImageSource.gallery, maxWidth: 1600, imageQuality: 85);
+    if (file == null) return;
+    final dir = await getApplicationDocumentsDirectory();
+    final target = File('${dir.path}/background_${DateTime.now().millisecondsSinceEpoch}.jpg');
+    await File(file.path).copy(target.path);
+    final old = settings.customBackgroundPath;
+    await settings.setBackground(BackgroundChoice.custom, path: target.path);
+    if (old != null && old != target.path) {
+      try {
+        await File(old).delete();
+      } catch (_) {}
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final settings = context.watch<SettingsController>();
+    return GlassCard(
+      padding: const EdgeInsets.all(12),
+      child: SizedBox(
+        width: double.infinity,
+        child: SegmentedButton<BackgroundChoice>(
+          showSelectedIcon: false,
+          segments: [
+            ButtonSegment(value: BackgroundChoice.photo, icon: const Icon(Icons.phishing_rounded), label: Text(l.t(F.bgPhoto))),
+            ButtonSegment(value: BackgroundChoice.custom, icon: const Icon(Icons.photo_library_rounded), label: Text(l.t(F.bgMine))),
+            ButtonSegment(value: BackgroundChoice.none, icon: const Icon(Icons.hide_image_outlined), label: Text(l.t(F.bgNone))),
+          ],
+          selected: {settings.background},
+          onSelectionChanged: (selection) {
+            final choice = selection.first;
+            if (choice == BackgroundChoice.custom) {
+              _pickOwn(context);
+            } else {
+              settings.setBackground(choice);
+            }
+          },
+        ),
       ),
     );
   }

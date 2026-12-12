@@ -98,6 +98,16 @@ def main():
         print(f"  + {sid}: {len(img) // 1024} KB")
         time.sleep(0.3)
 
+    # Background photo: angler fighting a fish at sea, Gulf of Mexico
+    # (Lsuff, CC BY-SA 3.0, https://commons.wikimedia.org/wiki/File:Deepsea.JPG).
+    hero_dir = ROOT / "assets/images/hero"
+    hero_dir.mkdir(parents=True, exist_ok=True)
+    hero = get("https://upload.wikimedia.org/wikipedia/commons/thumb/7/77/Deepsea.JPG/1280px-Deepsea.JPG", binary=True)
+    has_hero = bool(hero and len(hero) > 20000)
+    if has_hero:
+        (hero_dir / "background.jpg").write_bytes(hero)
+        print(f"  + background: {len(hero) // 1024} KB")
+
     (OUT_DATA / "species_credits.json").write_text(json.dumps(credits, ensure_ascii=False, indent=1), encoding="utf-8")
 
     # Declare the folders as assets (Flutter does not include sub-folders by itself).
@@ -105,6 +115,8 @@ def main():
     lines = []
     if credits and "assets/images/species/" not in pub:
         lines.append("    - assets/images/species/")
+    if has_hero and "assets/images/hero/" not in pub:
+        lines.append("    - assets/images/hero/")
     if "assets/data/" not in pub:
         lines.append("    - assets/data/")
     if lines:
