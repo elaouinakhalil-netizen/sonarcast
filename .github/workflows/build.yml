@@ -64,6 +64,9 @@ jobs:
           python3 -c "import json; d=json.load(open('config.json')); print('config keys:', sorted(d))"
           python3 tools/setup_platforms.py android
 
+      - name: Bundle fish photos into the app (Wikimedia Commons, free licences)
+        run: python3 tools/bundle_species_photos.py || echo 'Photo bundling skipped: the app loads them online'
+
       - name: Release signing (upload key for Google Play)
         env:
           KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
