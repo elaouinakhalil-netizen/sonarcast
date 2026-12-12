@@ -1,0 +1,27 @@
+name: Find background photos
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/photos.yml
+      - tools/find_hero_photos.py
+
+permissions:
+  contents: write
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Search Wikimedia Commons for free photos
+        run: python3 tools/find_hero_photos.py
+      - name: Publish the previews
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd hero_candidates && zip -q ../hero_candidates.zip ./* && cd ..
+          gh release delete photo-candidates -y --cleanup-tag || true
+          gh release create photo-candidates hero_candidates.zip --title "Photo candidates" --notes "Background photo candidates" --prerelease
