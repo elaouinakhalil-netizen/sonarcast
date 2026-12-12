@@ -11,6 +11,7 @@ import '../../core/utils/units.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/section_header.dart';
 import '../home/home_screen.dart' show openMoonScreen;
+import '../shell/shell_controller.dart';
 import '../premium/entitlement_controller.dart';
 import '../premium/premium_gate.dart';
 import 'forecast_controller.dart';
@@ -54,9 +55,14 @@ class ForecastScreen extends StatelessWidget {
                 padding: const EdgeInsets.only(bottom: 32),
                 children: [
                   Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 12, 12, 8),
+                    padding: const EdgeInsets.fromLTRB(8, 12, 12, 8),
                     child: Row(
                       children: [
+                        IconButton(
+                          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                          onPressed: () => context.read<ShellController>().go(AppTab.home),
+                          icon: const BackButtonIcon(),
+                        ),
                         Expanded(
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,

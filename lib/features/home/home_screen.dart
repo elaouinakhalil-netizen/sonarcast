@@ -7,11 +7,14 @@ import '../../core/localization/app_localizations.dart';
 import '../../core/services/location_service.dart';
 import '../../core/settings/settings_controller.dart';
 import '../../core/theme/sonar_palette.dart';
+import '../../core/engine/lunar_engine.dart';
+import '../../core/models/tide.dart';
 import '../../shared/widgets/glass_card.dart';
 import '../../shared/widgets/section_header.dart';
+import '../forecast/forecast_controller.dart';
+import '../forecast/forecast_labels.dart';
 import '../lunar/lunar_controller.dart';
 import '../lunar/lunar_screen.dart';
-import '../premium/premium_gate.dart';
 import '../settings/settings_screen.dart';
 import '../trip/gear_controller.dart';
 import '../trip/gear_screen.dart';
@@ -20,10 +23,8 @@ import 'home_controller.dart';
 import 'home_labels.dart';
 import 'widgets/condition_grid.dart';
 import 'widgets/detail_sheets.dart';
-import 'widgets/feeding_status_bar.dart';
-import 'widgets/hero_banner.dart';
 import 'widgets/lure_card.dart';
-import 'widgets/sonar_visualizer.dart';
+import '../shell/shell_controller.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -36,15 +37,13 @@ class HomeScreen extends StatelessWidget {
     return S.greetingNight;
   }
 
-  void _openSettings(BuildContext context) {
-    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen()));
-  }
-
   @override
   Widget build(BuildContext context) {
     final home = context.watch<HomeController>();
+    final forecast = context.watch<ForecastController>();
     final l = context.l10n;
     final p = context.palette;
+    final textTheme = Theme.of(context).textTheme;
     final snapshot = home.snapshot;
 
     final hour = snapshot?.conditions.localNow.hour ?? DateTime.now().hour;
@@ -52,35 +51,69 @@ class HomeScreen extends StatelessWidget {
     final locationText = place == null
         ? (snapshot == null ? l.t(S.locating) : l.t(S.unknownSpot))
         : [place.locality, place.countryName].whereType<String>().join(', ');
+    final lang = Localizations.localeOf(context).languageCode;
+    final date = DateFormat.MMMMEEEEd(lang).format(DateTime.now());
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.light,
+      value: Theme.of(context).brightness == Brightness.dark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
       child: Scaffold(
-        body: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [p.background, p.backgroundDeep],
-            ),
-          ),
+        backgroundColor: p.backgroundDeep,
+        body: SafeArea(
+          bottom: false,
           child: RefreshIndicator(
             color: p.accent,
-            onRefresh: () => home.refresh(force: true),
+            onRefresh: () async {
+              await Future.wait([home.refresh(force: true), forecast.load(force: true)]);
+            },
             child: ListView(
-              padding: EdgeInsets.zero,
+              padding: EdgeInsets.fromLTRB(18, 10, 18, 32 + MediaQuery.paddingOf(context).bottom),
               physics: const AlwaysScrollableScrollPhysics(),
               children: [
-                HeroBanner(
-                  greeting: l.t(_greetingKey(hour)),
-                  location: locationText.isEmpty ? l.t(S.unknownSpot) : locationText,
-                  onSettings: () => _openSettings(context),
-                  onLocationTap: () => home.refresh(force: true),
+                // Header: greeting, place and date, settings.
+                Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(l.t(_greetingKey(hour)), style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800)),
+                          const SizedBox(height: 2),
+                          InkWell(
+                            onTap: () => home.refresh(force: true),
+                            borderRadius: BorderRadius.circular(8),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(Icons.place_rounded, size: 14, color: p.accent),
+                                const SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    '${locationText.isEmpty ? l.t(S.unknownSpot) : locationText} · $date',
+                                    style: textTheme.bodySmall,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (home.isRefreshing)
+                      Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 6),
+                        child: SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.accent)),
+                      ),
+                    IconButton(
+                      tooltip: l.t(S.settings),
+                      onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => const SettingsScreen())),
+                      icon: Icon(Icons.settings_outlined, color: p.textSecondary),
+                    ),
+                  ],
                 ),
-                Padding(
-                  padding: EdgeInsets.fromLTRB(16, 16, 16, 32 + MediaQuery.paddingOf(context).bottom),
-                  child: _HomeBody(home: home),
-                ),
+                const SizedBox(height: 14),
+                _HomeBody(home: home, forecast: forecast),
               ],
             ),
           ),
@@ -90,10 +123,13 @@ class HomeScreen extends StatelessWidget {
   }
 }
 
+/// Simple, calm home: a compact verdict, today's best times, then the
+/// details (water, weather, moon, sun) as easy rows that open more.
 class _HomeBody extends StatelessWidget {
-  const _HomeBody({required this.home});
+  const _HomeBody({required this.home, required this.forecast});
 
   final HomeController home;
+  final ForecastController forecast;
 
   @override
   Widget build(BuildContext context) {
@@ -108,138 +144,371 @@ class _HomeBody extends StatelessWidget {
     final units = context.watch<SettingsController>().formatter;
     final textTheme = Theme.of(context).textTheme;
     final c = snapshot.conditions;
-    final updated = DateFormat.Hm(Localizations.localeOf(context).languageCode).format(c.fetchedAt);
+    final shell = context.read<ShellController>();
+    final today = forecast.insights.isEmpty ? null : forecast.insights.first;
+    final now = DateTime.now();
+
+    void openTides() => shell.go(AppTab.tides);
+
+    // Day verdict: today's activity when the forecast is ready, else "now".
+    final score = today?.activity.score ?? snapshot.feeding.score;
+    final verdict = today != null ? l.t(activityLabel(today.activity.level)) : l.t(feedingTierLabel(snapshot.feeding.tier));
+    final scoreColor = score >= 75
+        ? p.sonar
+        : score >= 58
+            ? p.accent
+            : score >= 42
+                ? p.alert
+                : p.danger;
+
+    // Best windows of the day: runs of good hours, or the two best hours.
+    final windows = <(DateTime, DateTime, int)>[];
+    if (today != null) {
+      final hours = today.activity.hours;
+      DateTime? start;
+      var best = 0;
+      for (var i = 0; i < hours.length; i++) {
+        final h = hours[i];
+        final good = h.score >= 58;
+        if (good) {
+          start ??= h.time;
+          if (h.score > best) best = h.score;
+        }
+        final last = i == hours.length - 1;
+        if (start != null && (!good || last)) {
+          windows.add((start, good && last ? h.time.add(const Duration(hours: 1)) : h.time, best));
+          start = null;
+          best = 0;
+        }
+      }
+      if (windows.isEmpty && hours.isNotEmpty) {
+        final sorted = List.of(hours)..sort((a, b) => b.score.compareTo(a.score));
+        for (final h in sorted.take(2)) {
+          windows.add((h.time, h.time.add(const Duration(hours: 1)), h.score));
+        }
+        windows.sort((a, b) => a.$1.compareTo(b.$1));
+      }
+    }
+    final bestWindow = windows.isEmpty ? null : (List.of(windows)..sort((a, b) => b.$3.compareTo(a.$3))).first;
+
+    // Next tide turn.
+    TideExtreme? nextTide;
+    final tides = today?.tides;
+    if (tides != null) {
+      for (final e in tides.extremes) {
+        if (e.time.isAfter(now)) {
+          nextTide = e;
+          break;
+        }
+      }
+    }
+
+    final lunar = today?.lunar;
+    final day = today?.day;
+    SolunarWindow? nextSolunar;
+    var nextIsMajor = false;
+    if (lunar != null) {
+      for (final w in [...lunar.majors, ...lunar.minors]..sort((a, b) => a.start.compareTo(b.start))) {
+        if (w.end.isAfter(now)) {
+          nextSolunar = w;
+          nextIsMajor = lunar.majors.contains(w);
+          break;
+        }
+      }
+    }
+
+    String t(DateTime d) => hm(context, d);
+    final trend = c.pressureTrend3h;
+    final trendText = trend <= -0.8
+        ? l.t(S.trendFalling)
+        : trend >= 0.8
+            ? l.t(S.trendRising)
+            : l.t(S.trendSteady);
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        FeedingStatusBar(analysis: snapshot.feeding, onTap: () => showFeedingDetail(context)),
-        if (home.hasNetworkError || home.locationFailure != null)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: _InlineWarning(home: home),
-          ),
-        const SizedBox(height: 12),
-        const _TripRow(),
-        SectionHeader(
-          title: l.t(S.conditionsNow),
-          trailing: home.isRefreshing
-              ? SizedBox.square(dimension: 14, child: CircularProgressIndicator(strokeWidth: 2, color: p.accent))
-              : Text(l.t(S.updatedAt, {'time': updated}), style: textTheme.bodySmall),
-        ),
-        ConditionGrid(
-          snapshot: snapshot,
-          units: units,
-          onMetricTap: (metric) => showConditionDetail(context, metric),
-          onMoonTap: () => openMoonScreen(context),
-        ),
-        if (!c.hasMarine)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(
-              children: [
-                Icon(Icons.landscape_rounded, size: 16, color: p.textSecondary),
-                const SizedBox(width: 6),
-                Expanded(child: Text(l.t(S.inlandNote), style: textTheme.bodySmall)),
-              ],
-            ),
-          ),
-        SectionHeader(title: l.t(S.sonarTitle), badge: PremiumBadge(label: l.t(S.premium))),
-        PremiumGate(
-          feature: l.t(S.sonarTitle),
-          minHeight: 380,
-          child: GlassCard(
-          padding: const EdgeInsets.all(10),
-          glowColor: p.accent,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        // 1. Compact verdict.
+        GlassCard(
+          onTap: () => showFeedingDetail(context),
+          padding: const EdgeInsets.all(14),
+          child: Row(
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 4, 6, 10),
-                child: Text(l.t(S.sonarSubtitle), style: textTheme.bodySmall),
-              ),
-              SonarVisualizer(
-                environment: snapshot.sonar,
-                depthLabel: units.depth,
-                onFishTap: (depth) => showSonarDetail(context, fishDepth: depth),
-                onWaterTap: (depth) => showSonarDetail(context, tappedDepth: depth),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                children: [
-                  _LegendChip(
-                    color: p.sonar,
-                    label: '${l.t(S.activeZone)} ${units.depth(snapshot.sonar.zoneTop)}–${units.depth(snapshot.sonar.zoneBottom)}',
-                    onTap: () => showSonarDetail(context),
-                  ),
-                  _LegendChip(
-                    color: p.uv,
-                    label: '${l.t(S.uvPenetration)} ${units.depth(snapshot.sonar.uvPenetrationDepth)}',
-                    onTap: () => showConditionDetail(context, ConditionMetric.uv),
-                  ),
-                  _LegendChip(
-                    color: p.accent,
-                    label: '${l.t(S.clarity)}: ${l.t(clarityLabel(snapshot.clarity))}',
-                    onTap: () => showSonarDetail(context),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 10, 6, 2),
-                child: Row(
+              SizedBox.square(
+                dimension: 56,
+                child: Stack(
+                  alignment: Alignment.center,
                   children: [
-                    Icon(Icons.touch_app_rounded, size: 14, color: p.textSecondary),
-                    const SizedBox(width: 6),
-                    Expanded(child: Text(l.t(S.tapSonarHint), style: textTheme.bodySmall?.copyWith(fontSize: 11))),
+                    CircularProgressIndicator(
+                      value: score / 100,
+                      strokeWidth: 5,
+                      color: scoreColor,
+                      backgroundColor: p.glassFillStrong,
+                      strokeCap: StrokeCap.round,
+                    ),
+                    Text('$score', style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
                   ],
                 ),
               ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(verdict, style: textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w800)),
+                    const SizedBox(height: 2),
+                    Text(
+                      bestWindow != null
+                          ? '${l.t(F.bestToday)}: ${t(bestWindow.$1)} – ${t(bestWindow.$2)}'
+                          : l.t(F.loadingForecast),
+                      style: textTheme.bodySmall,
+                    ),
+                  ],
+                ),
+              ),
+              Icon(Icons.chevron_right_rounded, color: p.textSecondary),
             ],
           ),
         ),
+        if (home.hasNetworkError || home.locationFailure != null)
+          Padding(padding: const EdgeInsets.only(top: 10), child: _InlineWarning(home: home)),
+
+        // 2. Best times today.
+        if (windows.isNotEmpty) ...[
+          SectionHeader(title: l.t(F.bestToday)),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final w in windows)
+                ActionChip(
+                  onPressed: openTides,
+                  avatar: Icon(Icons.set_meal_rounded, size: 16, color: w == bestWindow ? p.onAccent : p.accent),
+                  label: Text('${t(w.$1)} – ${t(w.$2)}'),
+                  backgroundColor: w == bestWindow ? p.accent : null,
+                  labelStyle: textTheme.labelLarge?.copyWith(
+                    color: w == bestWindow ? p.onAccent : p.textPrimary,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+            ],
+          ),
+        ],
+
+        // 3. Water and weather.
+        SectionHeader(
+          title: l.t(S.conditionsNow),
+          trailing: Text(l.t(S.updatedAt, {'time': t(c.fetchedAt)}), style: textTheme.bodySmall),
         ),
+        _RowsCard(rows: [
+          _InfoRow(
+            icon: Icons.waves_rounded,
+            color: p.accent,
+            label: l.t(F.tides),
+            value: nextTide == null
+                ? (tides == null ? '—' : l.t(F.slack))
+                : '${l.t(nextTide.type == TideType.high ? F.highTide : F.lowTide)} ${t(nextTide.time)}',
+            sub: nextTide == null ? null : units.height(nextTide.height),
+            onTap: openTides,
+          ),
+          _InfoRow(
+            icon: Icons.air_rounded,
+            color: p.sonar,
+            label: l.t(S.wind),
+            value: units.speed(c.windSpeed),
+            sub: '${l.t(S.gusts)} ${units.speed(c.windGusts)}',
+            onTap: () => showConditionDetail(context, ConditionMetric.wind),
+          ),
+          if (c.waveHeight != null)
+            _InfoRow(
+              icon: Icons.tsunami_rounded,
+              color: p.accent,
+              label: l.t(S.waves),
+              value: units.height(c.waveHeight!),
+              sub: c.wavePeriod == null ? null : '${c.wavePeriod!.round()} s',
+              onTap: () => showConditionDetail(context, ConditionMetric.waves),
+            ),
+          _InfoRow(
+            icon: Icons.thermostat_rounded,
+            color: p.alert,
+            label: c.waterTemp != null ? l.t(S.waterTemp) : l.t(S.airTemp),
+            value: units.temp(c.waterTemp ?? c.airTemp),
+            sub: c.waterTemp != null ? '${l.t(S.airTemp)} ${units.temp(c.airTemp)}' : null,
+            onTap: () => showConditionDetail(context, c.waterTemp != null ? ConditionMetric.waterTemp : ConditionMetric.airTemp),
+          ),
+          _InfoRow(
+            icon: Icons.speed_rounded,
+            color: p.uv,
+            label: l.t(S.pressure),
+            value: units.pressure(c.pressure),
+            sub: trendText,
+            onTap: () => showConditionDetail(context, ConditionMetric.pressure),
+          ),
+        ]),
+        if (!c.hasMarine)
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: Text(l.t(S.inlandNote), style: textTheme.bodySmall),
+          ),
+
+        // 4. Moon and sun.
+        SectionHeader(title: '${l.t(S.moon)} · ${l.t(F.solunar)}'),
+        _RowsCard(rows: [
+          _InfoRow(
+            icon: Icons.nightlight_round,
+            color: p.alert,
+            label: l.t(moonPhaseLabel(snapshot.moon.phase)),
+            value: '${(snapshot.moon.illumination * 100).round()}%',
+            sub: l.t(S.illumination),
+            onTap: () => openMoonScreen(context),
+          ),
+          if (lunar != null)
+            _InfoRow(
+              icon: Icons.brightness_3_rounded,
+              color: p.textSecondary,
+              label: '${l.t(F.moonrise)} / ${l.t(F.moonset)}',
+              value: '${lunar.rise == null ? '—' : t(lunar.rise!)} / ${lunar.set == null ? '—' : t(lunar.set!)}',
+              onTap: () => openMoonScreen(context),
+            ),
+          if (nextSolunar != null)
+            _InfoRow(
+              icon: Icons.bolt_rounded,
+              color: p.sonar,
+              label: l.t(nextIsMajor ? F.major : F.minor),
+              value: '${t(nextSolunar.start)} – ${t(nextSolunar.end)}',
+              sub: l.t(F.solunar),
+              onTap: () => openMoonScreen(context),
+            ),
+          if (day?.sunrise != null || day?.sunset != null)
+            _InfoRow(
+              icon: Icons.wb_twilight_rounded,
+              color: p.alert,
+              label: '${l.t(S.sunrise)} / ${l.t(S.sunset)}',
+              value: '${day?.sunrise == null ? '—' : t(day!.sunrise!)} / ${day?.sunset == null ? '—' : t(day!.sunset!)}',
+              onTap: openTides,
+            ),
+        ]),
+
+        // 5. Lure.
         SectionHeader(title: l.t(S.lureTitle)),
         LureCard(advice: snapshot.lure, onTap: () => showLureDetail(context)),
+
+        // 6. Next days.
+        if (forecast.insights.length > 1) ...[
+          SectionHeader(title: l.t(F.nextDays)),
+          Row(
+            children: [
+              for (var i = 1; i < forecast.insights.length && i <= 3; i++) ...[
+                if (i > 1) const SizedBox(width: 8),
+                Expanded(
+                  child: GlassCard(
+                    onTap: () {
+                      forecast.select(i);
+                      openTides();
+                    },
+                    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
+                    child: Column(
+                      children: [
+                        Text(
+                          DateFormat.E(Localizations.localeOf(context).languageCode).format(forecast.insights[i].day.date),
+                          style: textTheme.bodySmall,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          '${forecast.insights[i].activity.score}',
+                          style: textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800, color: p.accent),
+                        ),
+                        Text(
+                          l.t(activityLabel(forecast.insights[i].activity.level)),
+                          style: textTheme.bodySmall?.copyWith(fontSize: 11),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+
+        // 7. Trip tools.
+        const SizedBox(height: 22),
+        const _TripRow(),
       ],
     );
   }
 }
 
-class _LegendChip extends StatelessWidget {
-  const _LegendChip({required this.color, required this.label, required this.onTap});
+/// A card holding several [_InfoRow]s separated by thin lines.
+class _RowsCard extends StatelessWidget {
+  const _RowsCard({required this.rows});
 
-  final Color color;
-  final String label;
-  final VoidCallback onTap;
+  final List<Widget> rows;
 
   @override
   Widget build(BuildContext context) {
+    final p = context.palette;
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      child: Column(
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 0.6, indent: 52, color: p.glassBorder),
+            rows[i],
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({required this.icon, required this.color, required this.label, required this.value, this.sub, this.onTap});
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final String value;
+  final String? sub;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final p = context.palette;
+    final textTheme = Theme.of(context).textTheme;
     return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(20),
-          color: color.withValues(alpha: 0.12),
-          border: Border.all(color: color.withValues(alpha: 0.5)),
-        ),
+      onTap: onTap == null
+          ? null
+          : () {
+              HapticFeedback.selectionClick();
+              onTap!();
+            },
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         child: Row(
-          mainAxisSize: MainAxisSize.min,
           children: [
             Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: color,
-                boxShadow: [BoxShadow(color: color, blurRadius: 6)],
-              ),
+              width: 30,
+              height: 30,
+              decoration: BoxDecoration(color: color.withValues(alpha: 0.14), borderRadius: BorderRadius.circular(9)),
+              child: Icon(icon, size: 17, color: color),
             ),
-            const SizedBox(width: 6),
-            Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color, fontWeight: FontWeight.w600)),
+            const SizedBox(width: 12),
+            Expanded(child: Text(label, style: textTheme.bodyMedium, maxLines: 1, overflow: TextOverflow.ellipsis)),
+            const SizedBox(width: 8),
+            Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Text(value, style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700)),
+                if (sub != null) Text(sub!, style: textTheme.bodySmall?.copyWith(fontSize: 11)),
+              ],
+            ),
+            if (onTap != null) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.chevron_right_rounded, size: 18, color: p.textSecondary),
+            ],
           ],
         ),
       ),

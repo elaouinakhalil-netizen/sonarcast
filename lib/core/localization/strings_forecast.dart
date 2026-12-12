@@ -42,6 +42,8 @@ enum F {
   reasonRoughSea,
   reasonGoodSurf,
   reasonGlassySea,
+  bestToday,
+  nextDays,
   lunarTitle,
   moonCalendar,
   nextFull,
@@ -72,6 +74,8 @@ const Map<String, Map<F, String>> forecastStrings = {
 };
 
 const Map<F, String> _en = {
+  F.bestToday: "Best times today",
+  F.nextDays: "Next days",
   F.reasonRoughSea: "Rough sea",
   F.reasonGoodSurf: "Good surf",
   F.reasonGlassySea: "Glassy, clear sea",
@@ -131,6 +135,8 @@ const Map<F, String> _en = {
 };
 
 const Map<F, String> _ar = {
+  F.bestToday: "أحسن أوقات اليوم",
+  F.nextDays: "الأيام الجاية",
   F.reasonRoughSea: "بحر هائج",
   F.reasonGoodSurf: "موج مناسب",
   F.reasonGlassySea: "بحر هادئ وصافٍ",
@@ -190,6 +196,8 @@ const Map<F, String> _ar = {
 };
 
 const Map<F, String> _fr = {
+  F.bestToday: "Meilleurs moments du jour",
+  F.nextDays: "Prochains jours",
   F.reasonRoughSea: "Mer agitée",
   F.reasonGoodSurf: "Bon ressac",
   F.reasonGlassySea: "Mer d'huile, eau claire",
@@ -249,6 +257,8 @@ const Map<F, String> _fr = {
 };
 
 const Map<F, String> _es = {
+  F.bestToday: "Mejores horas de hoy",
+  F.nextDays: "Próximos días",
   F.reasonRoughSea: "Mar agitado",
   F.reasonGoodSurf: "Buena rompiente",
   F.reasonGlassySea: "Mar en calma, agua clara",
@@ -308,6 +318,8 @@ const Map<F, String> _es = {
 };
 
 const Map<F, String> _de = {
+  F.bestToday: "Beste Zeiten heute",
+  F.nextDays: "Nächste Tage",
   F.reasonRoughSea: "Raue See",
   F.reasonGoodSurf: "Gute Brandung",
   F.reasonGlassySea: "Spiegelglatte, klare See",
@@ -367,6 +379,8 @@ const Map<F, String> _de = {
 };
 
 const Map<F, String> _pt = {
+  F.bestToday: "Melhores horas hoje",
+  F.nextDays: "Próximos dias",
   F.reasonRoughSea: "Mar agitado",
   F.reasonGoodSurf: "Boa rebentação",
   F.reasonGlassySea: "Mar espelhado e claro",
@@ -426,6 +440,8 @@ const Map<F, String> _pt = {
 };
 
 const Map<F, String> _ja = {
+  F.bestToday: "今日のベストタイム",
+  F.nextDays: "今後の予報",
   F.reasonRoughSea: "海が荒れている",
   F.reasonGoodSurf: "程よい波",
   F.reasonGlassySea: "鏡のように静かな澄んだ海",
@@ -485,6 +501,8 @@ const Map<F, String> _ja = {
 };
 
 const Map<F, String> _ru = {
+  F.bestToday: "Лучшее время сегодня",
+  F.nextDays: "Ближайшие дни",
   F.reasonRoughSea: "Сильное волнение",
   F.reasonGoodSurf: "Хороший прибой",
   F.reasonGlassySea: "Штиль, прозрачная вода",
@@ -544,6 +562,8 @@ const Map<F, String> _ru = {
 };
 
 const Map<F, String> _it = {
+  F.bestToday: "Orari migliori di oggi",
+  F.nextDays: "Prossimi giorni",
   F.reasonRoughSea: "Mare mosso",
   F.reasonGoodSurf: "Buona risacca",
   F.reasonGlassySea: "Mare piatto e limpido",
@@ -603,6 +623,8 @@ const Map<F, String> _it = {
 };
 
 const Map<F, String> _ko = {
+  F.bestToday: "오늘의 최적 시간",
+  F.nextDays: "다음 며칠",
   F.reasonRoughSea: "거친 바다",
   F.reasonGoodSurf: "적당한 파도",
   F.reasonGlassySea: "잔잔하고 맑은 바다",

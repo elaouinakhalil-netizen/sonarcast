@@ -16,8 +16,8 @@ import '../map/map_screen.dart';
 import '../map/spots_controller.dart';
 import 'shell_controller.dart';
 
-/// Bottom-navigation shell: Home · Tides · Map · Library · Community.
-/// The Moon screen opens from Home and from the Tides header.
+/// Bottom-navigation shell: Today · Map · Fish · Community.
+/// Tides and Moon open from Today.
 class AppShell extends StatefulWidget {
   const AppShell({super.key});
 
@@ -47,7 +47,7 @@ class _AppShellState extends State<AppShell> {
       case AppTab.community:
         context.read<CommunityController>().ensureLoaded();
       case AppTab.home:
-        break;
+        context.read<ForecastController>().ensureLoaded();
     }
   }
 
@@ -72,9 +72,16 @@ class _AppShellState extends State<AppShell> {
         );
 
     return Scaffold(
-      body: IndexedStack(
-        index: tab.index,
-        children: const [HomeScreen(), ForecastScreen(), MapScreen(), LibraryScreen(), CommunityScreen()],
+      body: PopScope(
+        // Android back from the Tides page returns to Today instead of closing the app.
+        canPop: tab != AppTab.tides,
+        onPopInvokedWithResult: (didPop, _) {
+          if (!didPop) shell.go(AppTab.home);
+        },
+        child: IndexedStack(
+          index: tab.index,
+          children: const [HomeScreen(), ForecastScreen(), MapScreen(), LibraryScreen(), CommunityScreen()],
+        ),
       ),
       bottomNavigationBar: DecoratedBox(
         decoration: BoxDecoration(
@@ -82,21 +89,29 @@ class _AppShellState extends State<AppShell> {
           boxShadow: [BoxShadow(color: p.accent.withValues(alpha: 0.08), blurRadius: 24)],
         ),
         child: NavigationBar(
-          selectedIndex: tab.index,
-          onDestinationSelected: (i) {
-            if (i != tab.index) HapticFeedback.selectionClick();
-            shell.go(AppTab.values[i]);
+          // Four simple places. Tides and Moon open from Home (the Tides
+          // screen still lives in the stack so any screen can jump to it).
+          selectedIndex: switch (tab) {
+            AppTab.home || AppTab.tides => 0,
+            AppTab.map => 1,
+            AppTab.library => 2,
+            AppTab.community => 3,
           },
-          backgroundColor: p.backgroundDeep.withValues(alpha: 0.96),
+          onDestinationSelected: (i) {
+            const order = [AppTab.home, AppTab.map, AppTab.library, AppTab.community];
+            final next = order[i];
+            if (next != tab) HapticFeedback.selectionClick();
+            shell.go(next);
+          },
+          backgroundColor: p.backgroundDeep.withValues(alpha: 0.97),
           indicatorColor: p.accent.withValues(alpha: 0.18),
           surfaceTintColor: Colors.transparent,
-          height: 68,
+          height: 66,
           labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
           destinations: [
-            dest(Icons.radar_outlined, Icons.radar, l.t(F.navHome)),
-            dest(Icons.waves_outlined, Icons.waves_rounded, l.t(F.navTides)),
+            dest(Icons.wb_sunny_outlined, Icons.wb_sunny_rounded, l.t(F.today)),
             dest(Icons.map_outlined, Icons.map_rounded, l.t(M.navMap)),
-            dest(Icons.menu_book_outlined, Icons.menu_book_rounded, l.t(P.navLibrary)),
+            dest(Icons.set_meal_outlined, Icons.set_meal_rounded, l.t(P.navLibrary)),
             dest(Icons.forum_outlined, Icons.forum_rounded, l.t(P.navCommunity)),
           ],
         ),
