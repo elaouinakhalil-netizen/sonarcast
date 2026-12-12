@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:convert';
 
+import 'package:flutter/services.dart' show rootBundle;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -67,6 +68,34 @@ class SpeciesPhotoService {
   final Map<String, SpeciesPhoto?> _memory = {};
   final Map<String, Future<SpeciesPhoto?>> _inFlight = {};
 
+  final Map<String, SpeciesPhoto> _bundled = {};
+
+  /// Reads the credits of the photos bundled with the app (written at build
+  /// time by tools/bundle_species_photos.py). Missing file: nothing bundled.
+  Future<void> loadBundled() async {
+    try {
+      final raw = await rootBundle.loadString('assets/data/species_credits.json');
+      final map = jsonDecode(raw) as Map<String, dynamic>;
+      map.forEach((id, v) {
+        if (v is! Map) return;
+        _bundled[id] = SpeciesPhoto(
+          imageUrl: 'asset:$id',
+          author: v['author'] as String?,
+          license: v['license'] as String?,
+          filePageUrl: v['file'] as String?,
+        );
+      });
+    } catch (_) {
+      // No bundled photos in this build.
+    }
+  }
+
+  /// Credit of the bundled photo of [speciesId], if the app ships one.
+  SpeciesPhoto? bundledCredit(String speciesId) => _bundled[speciesId];
+
+  /// The photo if it is already known (memory), for an instant first frame.
+  SpeciesPhoto? cached(Species species, String language) => _memory['${species.id}.$language'];
+
   Future<SpeciesPhoto?> photoFor(Species species, String language) {
     final key = '${species.id}.$language';
     if (_memory.containsKey(key)) return Future.value(_memory[key]);
@@ -93,7 +122,7 @@ class SpeciesPhotoService {
     try {
       final title = Uri.encodeComponent(species.scientific.replaceAll(' ', '_'));
       final en = await _json(Uri.parse('https://en.wikipedia.org/api/rest_v1/page/summary/$title'));
-      if (en == null) return _remember(key, prefKey, null);
+      if (en == null) return null; // try again next time instead of giving up for the session
 
       final original = _str(en, ['originalimage', 'source']) ?? _str(en, ['thumbnail', 'source']);
       if (original == null || !original.contains('/wikipedia/commons/')) {
@@ -118,7 +147,7 @@ class SpeciesPhotoService {
         'titles': 'File:$fileName',
         'prop': 'imageinfo',
         'iiprop': 'url|extmetadata',
-        'iiurlwidth': '900',
+        'iiurlwidth': '480',
         'format': 'json',
       }));
       String imageUrl = original;

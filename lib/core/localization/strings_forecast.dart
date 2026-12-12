@@ -39,6 +39,9 @@ enum F {
   reasonMinor,
   reasonMovingTide,
   reasonSlack,
+  reasonRoughSea,
+  reasonGoodSurf,
+  reasonGlassySea,
   lunarTitle,
   moonCalendar,
   nextFull,
@@ -69,6 +72,9 @@ const Map<String, Map<F, String>> forecastStrings = {
 };
 
 const Map<F, String> _en = {
+  F.reasonRoughSea: "Rough sea",
+  F.reasonGoodSurf: "Good surf",
+  F.reasonGlassySea: "Glassy, clear sea",
   F.navHome: "Home",
   F.navTides: "Tides",
   F.navMoon: "Moon",
@@ -125,6 +131,9 @@ const Map<F, String> _en = {
 };
 
 const Map<F, String> _ar = {
+  F.reasonRoughSea: "بحر هائج",
+  F.reasonGoodSurf: "موج مناسب",
+  F.reasonGlassySea: "بحر هادئ وصافٍ",
   F.navHome: "الرئيسية",
   F.navTides: "المد والجزر",
   F.navMoon: "القمر",
@@ -181,6 +190,9 @@ const Map<F, String> _ar = {
 };
 
 const Map<F, String> _fr = {
+  F.reasonRoughSea: "Mer agitée",
+  F.reasonGoodSurf: "Bon ressac",
+  F.reasonGlassySea: "Mer d'huile, eau claire",
   F.navHome: "Accueil",
   F.navTides: "Marées",
   F.navMoon: "Lune",
@@ -237,6 +249,9 @@ const Map<F, String> _fr = {
 };
 
 const Map<F, String> _es = {
+  F.reasonRoughSea: "Mar agitado",
+  F.reasonGoodSurf: "Buena rompiente",
+  F.reasonGlassySea: "Mar en calma, agua clara",
   F.navHome: "Inicio",
   F.navTides: "Mareas",
   F.navMoon: "Luna",
@@ -293,6 +308,9 @@ const Map<F, String> _es = {
 };
 
 const Map<F, String> _de = {
+  F.reasonRoughSea: "Raue See",
+  F.reasonGoodSurf: "Gute Brandung",
+  F.reasonGlassySea: "Spiegelglatte, klare See",
   F.navHome: "Start",
   F.navTides: "Gezeiten",
   F.navMoon: "Mond",
@@ -349,6 +367,9 @@ const Map<F, String> _de = {
 };
 
 const Map<F, String> _pt = {
+  F.reasonRoughSea: "Mar agitado",
+  F.reasonGoodSurf: "Boa rebentação",
+  F.reasonGlassySea: "Mar espelhado e claro",
   F.navHome: "Início",
   F.navTides: "Marés",
   F.navMoon: "Lua",
@@ -405,6 +426,9 @@ const Map<F, String> _pt = {
 };
 
 const Map<F, String> _ja = {
+  F.reasonRoughSea: "海が荒れている",
+  F.reasonGoodSurf: "程よい波",
+  F.reasonGlassySea: "鏡のように静かな澄んだ海",
   F.navHome: "ホーム",
   F.navTides: "潮汐",
   F.navMoon: "月",
@@ -461,6 +485,9 @@ const Map<F, String> _ja = {
 };
 
 const Map<F, String> _ru = {
+  F.reasonRoughSea: "Сильное волнение",
+  F.reasonGoodSurf: "Хороший прибой",
+  F.reasonGlassySea: "Штиль, прозрачная вода",
   F.navHome: "Главная",
   F.navTides: "Приливы",
   F.navMoon: "Луна",
@@ -517,6 +544,9 @@ const Map<F, String> _ru = {
 };
 
 const Map<F, String> _it = {
+  F.reasonRoughSea: "Mare mosso",
+  F.reasonGoodSurf: "Buona risacca",
+  F.reasonGlassySea: "Mare piatto e limpido",
   F.navHome: "Home",
   F.navTides: "Maree",
   F.navMoon: "Luna",
@@ -573,6 +603,9 @@ const Map<F, String> _it = {
 };
 
 const Map<F, String> _ko = {
+  F.reasonRoughSea: "거친 바다",
+  F.reasonGoodSurf: "적당한 파도",
+  F.reasonGlassySea: "잔잔하고 맑은 바다",
   F.navHome: "홈",
   F.navTides: "물때",
   F.navMoon: "달",

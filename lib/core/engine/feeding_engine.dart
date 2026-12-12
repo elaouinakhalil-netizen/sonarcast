@@ -47,7 +47,7 @@ class FeedingAnalysis {
 abstract final class FeedingEngine {
   static FeedingAnalysis analyze({required MarineConditions conditions, required MoonInfo moon}) {
     final c = conditions;
-    var score = 45;
+    var score = 42;
     final impacts = <FeedingImpact>[];
 
     void add(FeedingFactor factor, int points) {
@@ -62,7 +62,7 @@ abstract final class FeedingEngine {
       add(FeedingFactor.dawn, 20);
     } else if (sunset != null && now.difference(sunset).inMinutes.abs() <= 90) {
       add(FeedingFactor.dusk, 20);
-    } else if (c.isDay && c.uvIndex >= 6) {
+    } else if (c.isDay && c.uvIndex >= 4 && c.cloudCover < 50) {
       add(FeedingFactor.midday, -10);
     }
 
@@ -75,7 +75,7 @@ abstract final class FeedingEngine {
       add(FeedingFactor.pressureStable, 5);
     }
 
-    if (moon.isStrong) add(FeedingFactor.moonStrong, 12);
+    if (moon.isStrong) add(FeedingFactor.moonStrong, 6);
 
     if (c.windSpeed > 35 || c.windGusts > 50) {
       add(FeedingFactor.windy, -15);

@@ -94,28 +94,49 @@ class LocationService {
       if (permission == LocationPermission.deniedForever) {
         return _store(const LocationResult.failed(LocationFailure.deniedForever));
       }
-      // A fix the phone took in the last 10 minutes is good enough for
-      // fishing conditions and avoids waiting for the GPS chip.
+      // A fix the phone took in the last 30 minutes is good enough for
+      // weather, tides and fish activity, and needs no GPS at all.
       try {
         final known = await Geolocator.getLastKnownPosition();
-        if (known != null && DateTime.now().difference(known.timestamp).abs() < const Duration(minutes: 10)) {
+        if (known != null && DateTime.now().difference(known.timestamp).abs() < const Duration(minutes: 30)) {
+          _refineInBackground();
           return _store(LocationResult.success(known.latitude, known.longitude));
         }
       } catch (_) {
         // Fall through to a fresh fix.
       }
+      // Quick network/Wi-Fi based fix first (usually under 2 s), precise GPS
+      // afterwards in the background for the map.
       final position = await Geolocator.getCurrentPosition(
         locationSettings: const LocationSettings(
-          accuracy: LocationAccuracy.medium,
-          timeLimit: Duration(seconds: 10),
+          accuracy: LocationAccuracy.low,
+          timeLimit: Duration(seconds: 8),
         ),
       );
+      _refineInBackground();
       return _store(LocationResult.success(position.latitude, position.longitude));
     } on TimeoutException {
       return _store(await _lastKnownOrFailure());
     } catch (_) {
       return _store(await _lastKnownOrFailure());
     }
+  }
+
+  bool _refining = false;
+
+  /// Gets a precise GPS fix without making anyone wait for it; the next
+  /// screen that asks for the position gets the better one.
+  void _refineInBackground() {
+    if (_refining) return;
+    _refining = true;
+    Geolocator.getCurrentPosition(
+      locationSettings: const LocationSettings(
+        accuracy: LocationAccuracy.high,
+        timeLimit: Duration(seconds: 25),
+      ),
+    ).then((pos) {
+      _store(LocationResult.success(pos.latitude, pos.longitude));
+    }).catchError((Object _) {}).whenComplete(() => _refining = false);
   }
 
   Future<LocationResult> _lastKnownOrFailure() async {

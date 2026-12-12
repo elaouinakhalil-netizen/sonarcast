@@ -52,6 +52,10 @@ Enum activityReasonLabel(ActivityReason r) => switch (r) {
       ActivityReason.pressureFalling => S.reasonPressureFalling,
       ActivityReason.pressureRising => S.reasonPressureRising,
       ActivityReason.strongWind => S.reasonWindy,
+      ActivityReason.brightMidday => S.reasonMidday,
+      ActivityReason.roughSea => F.reasonRoughSea,
+      ActivityReason.goodSurf => F.reasonGoodSurf,
+      ActivityReason.glassySea => F.reasonGlassySea,
     };
 
 String langCode(BuildContext context) => Localizations.localeOf(context).languageCode;

@@ -42,6 +42,9 @@ Future<void> main() async {
   final http = await CachedHttpClient.create();
   unawaited(http.prune());
   final locationService = LocationService(prefs: prefs);
+  // Fish photos ship inside the app; only their credits need reading.
+  final speciesPhotos = SpeciesPhotoService(prefs, client: http);
+  await speciesPhotos.loadBundled();
 
   final settings = SettingsController(prefs)..load();
   final localeController = LocaleController(prefs: prefs, locationService: locationService);
@@ -100,7 +103,7 @@ Future<void> main() async {
         Provider<LocationService>.value(value: locationService),
         Provider<ForecastService>.value(value: forecastService),
         Provider<SpotConditionsService>.value(value: spotConditions),
-        Provider<SpeciesPhotoService>(create: (_) => SpeciesPhotoService(prefs, client: http)),
+        Provider<SpeciesPhotoService>.value(value: speciesPhotos),
       ],
       child: const SonarCastApp(),
     ),

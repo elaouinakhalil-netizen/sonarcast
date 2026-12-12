@@ -35,6 +35,37 @@ class SpeciesPhotoView extends StatelessWidget {
     final lang = Localizations.localeOf(context).languageCode;
     final p = context.palette;
     final art = Center(child: FishArt(shape: species.shape, glow: glow, height: height * 0.6));
+    // Decode pictures at the size they are shown: far less memory and work
+    // than decoding full photos for small list thumbnails.
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final decodeWidth = (width.isFinite ? width * dpr : 1080).round().clamp(64, 1440).toInt();
+    final bundled = service.bundledCredit(species.id);
+
+    Widget online() {
+      return FutureBuilder<SpeciesPhoto?>(
+        future: service.photoFor(species, lang),
+        initialData: service.cached(species, lang),
+        builder: (context, snap) {
+          final photo = snap.data;
+          if (photo == null) return art;
+          return Stack(
+            fit: StackFit.expand,
+            children: [
+              CachedNetworkImage(
+                imageUrl: photo.imageUrl,
+                httpHeaders: const {'User-Agent': SpeciesPhotoService.userAgent},
+                fit: BoxFit.cover,
+                memCacheWidth: decodeWidth,
+                fadeInDuration: const Duration(milliseconds: 200),
+                placeholder: (_, __) => art,
+                errorWidget: (_, __, ___) => art,
+              ),
+              if (showCredit) Positioned(left: 0, right: 0, bottom: 0, child: PhotoCredit(photo: photo)),
+            ],
+          );
+        },
+      );
+    }
 
     return SizedBox(
       width: width,
@@ -43,31 +74,21 @@ class SpeciesPhotoView extends StatelessWidget {
         borderRadius: BorderRadius.circular(radius),
         child: DecoratedBox(
           decoration: BoxDecoration(color: p.backgroundDeep),
-          child: Image.asset(
-            'assets/images/species/${species.id}.jpg',
-            fit: BoxFit.cover,
-            errorBuilder: (context, _, __) => FutureBuilder<SpeciesPhoto?>(
-              future: service.photoFor(species, lang),
-              builder: (context, snap) {
-                final photo = snap.data;
-                if (photo == null) return art;
-                return Stack(
+          child: bundled == null
+              ? online()
+              : Stack(
                   fit: StackFit.expand,
                   children: [
-                    CachedNetworkImage(
-                      imageUrl: photo.imageUrl,
-                      httpHeaders: const {'User-Agent': SpeciesPhotoService.userAgent},
+                    Image.asset(
+                      'assets/images/species/${species.id}.jpg',
                       fit: BoxFit.cover,
-                      fadeInDuration: const Duration(milliseconds: 250),
-                      placeholder: (_, __) => art,
-                      errorWidget: (_, __, ___) => art,
+                      cacheWidth: decodeWidth,
+                      gaplessPlayback: true,
+                      errorBuilder: (context, _, __) => online(),
                     ),
-                    if (showCredit) Positioned(left: 0, right: 0, bottom: 0, child: PhotoCredit(photo: photo)),
+                    if (showCredit) Positioned(left: 0, right: 0, bottom: 0, child: PhotoCredit(photo: bundled)),
                   ],
-                );
-              },
-            ),
-          ),
+                ),
         ),
       ),
     );

@@ -17,6 +17,10 @@ enum ActivityReason {
   pressureFalling,
   pressureRising,
   strongWind,
+  brightMidday,
+  roughSea,
+  goodSurf,
+  glassySea,
 }
 
 class HourActivity {
@@ -52,7 +56,7 @@ class DayActivity {
 /// Fish activity prediction combining solunar periods, light, moon phase,
 /// tidal flow, barometric trend and wind.
 abstract final class ActivityEngine {
-  static ActivityLevel levelFor(int score) => score >= 72
+  static ActivityLevel levelFor(int score) => score >= 75
       ? ActivityLevel.excellent
       : score >= 55
           ? ActivityLevel.good
@@ -74,36 +78,41 @@ abstract final class ActivityEngine {
     for (final hour in day.hours) {
       final t = hour.time.add(const Duration(minutes: 30));
       final reasons = <(ActivityReason, int)>[];
-      var score = 35;
+      // Calibrated so that one good factor alone gives "fair": "good" and
+      // "excellent" need several factors lining up (light + solunar + tide).
+      var score = 30;
       void add(ActivityReason r, int p) {
         reasons.add((r, p));
         score += p;
       }
 
       if (lunar.majors.any((w) => w.contains(t))) {
-        add(ActivityReason.majorPeriod, 25);
+        add(ActivityReason.majorPeriod, 18);
       } else if (lunar.minors.any((w) => w.contains(t))) {
-        add(ActivityReason.minorPeriod, 12);
+        add(ActivityReason.minorPeriod, 9);
       }
 
       final sunrise = day.sunrise;
       final sunset = day.sunset;
-      if (sunrise != null && t.difference(sunrise).inMinutes.abs() <= 90) {
-        add(ActivityReason.dawn, 15);
-      } else if (sunset != null && t.difference(sunset).inMinutes.abs() <= 90) {
-        add(ActivityReason.dusk, 15);
+      if (sunrise != null && t.difference(sunrise).inMinutes.abs() <= 75) {
+        add(ActivityReason.dawn, 18);
+      } else if (sunset != null && t.difference(sunset).inMinutes.abs() <= 75) {
+        add(ActivityReason.dusk, 18);
+      } else if (hour.isDay && (hour.uvIndex ?? 0) >= 4 && (hour.cloudCover ?? 0) < 50) {
+        // Bright sun on clear, shallow coastal water pushes fish deep or into cover.
+        add(ActivityReason.brightMidday, -10);
       }
 
-      if (lunar.illumination.isStrong) add(ActivityReason.strongMoon, 10);
+      if (lunar.illumination.isStrong) add(ActivityReason.strongMoon, 5);
 
       if (tides != null && maxRate > 0.01) {
         final rate = tides.rateAt(t);
         if (rate != null) {
           final flow = rate.abs() / maxRate;
           if (flow > 0.55) {
-            add(ActivityReason.movingTide, 12);
+            add(ActivityReason.movingTide, 14);
           } else if (flow < 0.15) {
-            add(ActivityReason.slackTide, -5);
+            add(ActivityReason.slackTide, -6);
           }
         }
       }
@@ -119,6 +128,18 @@ abstract final class ActivityEngine {
 
       if ((hour.windSpeed ?? 0) > 35 || (hour.windGusts ?? 0) > 50) {
         add(ActivityReason.strongWind, -15);
+      }
+
+      // Sea state matters a lot from the shore.
+      final waves = hour.waveHeight;
+      if (waves != null) {
+        if (waves > 2.5) {
+          add(ActivityReason.roughSea, -14);
+        } else if (waves >= 0.5 && waves <= 1.5) {
+          add(ActivityReason.goodSurf, 6);
+        } else if (waves < 0.25 && hour.isDay) {
+          add(ActivityReason.glassySea, -5);
+        }
       }
 
       final clamped = score.clamp(0, 100).toInt();
