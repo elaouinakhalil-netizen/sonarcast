@@ -49,6 +49,7 @@ class _AppShellState extends State<AppShell> {
         context.read<CommunityController>().ensureLoaded();
       case AppTab.home:
         context.read<ForecastController>().ensureLoaded();
+        context.read<SpotsController>().ensureLocated();
     }
   }
 

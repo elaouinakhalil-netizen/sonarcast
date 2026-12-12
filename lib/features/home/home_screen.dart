@@ -28,6 +28,12 @@ import 'widgets/lure_card.dart';
 import 'widgets/sonar_visualizer.dart';
 import '../premium/premium_gate.dart';
 import '../shell/shell_controller.dart';
+import '../map/spot_labels.dart';
+import '../map/spots_controller.dart';
+import '../map/widgets/spot_marker.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:latlong2/latlong.dart';
+import 'dart:async';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
@@ -266,6 +272,10 @@ class _HomeBody extends StatelessWidget {
                           : l.t(F.loadingForecast),
                       style: textTheme.bodySmall,
                     ),
+                    if (bestWindow != null && bestWindow.$2.isAfter(now)) ...[
+                      const SizedBox(height: 4),
+                      _Countdown(start: bestWindow.$1, end: bestWindow.$2),
+                    ],
                   ],
                 ),
               ),
@@ -286,17 +296,25 @@ class _HomeBody extends StatelessWidget {
               for (final w in windows)
                 ActionChip(
                   onPressed: openTides,
-                  avatar: Icon(Icons.set_meal_rounded, size: 16, color: w == bestWindow ? p.onAccent : p.accent),
+                  avatar: Icon(Icons.set_meal_rounded, size: 16, color: w == bestWindow ? const Color(0xFF2A1A00) : p.accent),
                   label: Text('${t(w.$1)} – ${t(w.$2)}'),
-                  backgroundColor: w == bestWindow ? p.accent : null,
+                  backgroundColor: w == bestWindow ? p.alert : null,
+                  side: w == bestWindow ? BorderSide(color: p.alert) : null,
                   labelStyle: textTheme.labelLarge?.copyWith(
-                    color: w == bestWindow ? p.onAccent : p.textPrimary,
+                    color: w == bestWindow ? const Color(0xFF2A1A00) : p.textPrimary,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
             ],
           ),
         ],
+
+        // Nearby spots on a small map: one tap opens the full map.
+        SectionHeader(
+          title: l.t(F.nearbySpots),
+          trailing: TextButton(onPressed: () => shell.go(AppTab.map), child: Text('${l.t(F.openMap)} ›')),
+        ),
+        const _NearbyMapCard(),
 
         // 3. Water and weather.
         SectionHeader(
@@ -871,6 +889,187 @@ class _SonarChip extends StatelessWidget {
             Text(label, style: Theme.of(context).textTheme.bodySmall?.copyWith(color: color, fontWeight: FontWeight.w700)),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// "2 h 10 min until the best time", or "Best time is now, until 19:30".
+/// Ticks every minute so the screen always shows when to go.
+class _Countdown extends StatefulWidget {
+  const _Countdown({required this.start, required this.end});
+
+  final DateTime start;
+  final DateTime end;
+
+  @override
+  State<_Countdown> createState() => _CountdownState();
+}
+
+class _CountdownState extends State<_Countdown> {
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) setState(() {});
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final p = context.palette;
+    final now = DateTime.now();
+    if (now.isAfter(widget.end)) return const SizedBox.shrink();
+    final live = !now.isBefore(widget.start);
+    final String text;
+    if (live) {
+      text = l.t(F.bestNow, {'end': hm(context, widget.end)});
+    } else {
+      final left = widget.start.difference(now);
+      final h = left.inHours;
+      final m = left.inMinutes % 60;
+      text = l.t(F.countdownTo, {'t': h > 0 ? '${h}h ${m.toString().padLeft(2, '0')}min' : '${m}min'});
+    }
+    return Row(
+      children: [
+        Icon(live ? Icons.bolt_rounded : Icons.schedule_rounded, size: 15, color: p.alert),
+        const SizedBox(width: 4),
+        Flexible(
+          child: Text(
+            text,
+            style: Theme.of(context).textTheme.bodySmall?.copyWith(color: p.alert, fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+/// A small, still map with the closest spots, then the nearest one by name.
+class _NearbyMapCard extends StatelessWidget {
+  const _NearbyMapCard();
+
+  static const _tiles = String.fromEnvironment(
+    'MAP_TILES_SAT',
+    defaultValue: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final spots = context.watch<SpotsController>();
+    final shell = context.read<ShellController>();
+    final l = context.l10n;
+    final p = context.palette;
+    final units = context.watch<SettingsController>().formatter;
+    final textTheme = Theme.of(context).textTheme;
+
+    void openMap([String? id]) {
+      if (id != null) spots.select(id);
+      shell.go(AppTab.map);
+    }
+
+    if (!spots.hasPosition) {
+      return GlassCard(
+        onTap: openMap,
+        child: Row(
+          children: [
+            Icon(Icons.map_rounded, color: p.accent),
+            const SizedBox(width: 12),
+            Expanded(child: Text(l.t(F.openMap), style: textTheme.bodyMedium)),
+            if (spots.isLocating) SizedBox.square(dimension: 16, child: CircularProgressIndicator(strokeWidth: 2, color: p.accent)),
+          ],
+        ),
+      );
+    }
+
+    final me = LatLng(spots.userLatitude!, spots.userLongitude!);
+    final nearby = spots.entries.where((e) => e.distanceKm != null && e.distanceKm! <= 60).take(3).toList();
+
+    return GlassCard(
+      padding: EdgeInsets.zero,
+      onTap: openMap,
+      child: Column(
+        children: [
+          ClipRRect(
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(22)),
+            child: SizedBox(
+              height: 150,
+              child: IgnorePointer(
+                child: FlutterMap(
+                  options: MapOptions(
+                    initialCenter: me,
+                    initialZoom: nearby.isEmpty ? 11 : 10.5,
+                    interactionOptions: const InteractionOptions(flags: InteractiveFlag.none),
+                  ),
+                  children: [
+                    TileLayer(urlTemplate: _tiles, userAgentPackageName: 'com.sonarcast.app', maxZoom: 19),
+                    MarkerLayer(markers: [
+                      for (final e in nearby)
+                        Marker(
+                          point: LatLng(e.spot.latitude, e.spot.longitude),
+                          width: SpotMarker.width,
+                          height: SpotMarker.height,
+                          alignment: Alignment.topCenter,
+                          child: SpotMarker(spot: e.spot),
+                        ),
+                      Marker(
+                        point: me,
+                        width: 22,
+                        height: 22,
+                        child: Container(
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white,
+                            border: Border.all(color: p.accent, width: 4),
+                            boxShadow: [BoxShadow(color: p.accent.withValues(alpha: 0.6), blurRadius: 10)],
+                          ),
+                        ),
+                      ),
+                    ]),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          for (var i = 0; i < nearby.length; i++) ...[
+            if (i > 0) Divider(height: 1, thickness: 0.6, indent: 16, endIndent: 16, color: p.glassBorder),
+            InkWell(
+              onTap: () => openMap(nearby[i].spot.id),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 11),
+                child: Row(
+                  children: [
+                    Icon(Icons.place_rounded, size: 18, color: p.alert),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        spotTitle(l, nearby[i].spot),
+                        style: textTheme.bodyMedium?.copyWith(fontWeight: FontWeight.w700),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      '${units.distance(nearby[i].distanceKm!)} · ${l.t(terrainLabel(nearby[i].spot.terrain))}',
+                      style: textTheme.bodySmall,
+                    ),
+                    Icon(Icons.chevron_right_rounded, size: 18, color: p.textSecondary),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }

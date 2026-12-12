@@ -43,6 +43,10 @@ enum F {
   reasonGoodSurf,
   reasonGlassySea,
   bestToday,
+  countdownTo,
+  bestNow,
+  nearbySpots,
+  openMap,
   fishZone,
   sonarBasis,
   background,
@@ -80,6 +84,10 @@ const Map<String, Map<F, String>> forecastStrings = {
 };
 
 const Map<F, String> _en = {
+  F.countdownTo: "{t} until the best time",
+  F.bestNow: "Best time is now, until {end}",
+  F.nearbySpots: "Spots near you",
+  F.openMap: "Open the map",
   F.fishZone: "Fish likely between {a} and {b}",
   F.sonarBasis: "Estimate for this spot right now, from water temperature ({w}), water clarity, daylight and UV index ({uv}).",
   F.background: "Background",
@@ -147,6 +155,10 @@ const Map<F, String> _en = {
 };
 
 const Map<F, String> _ar = {
+  F.countdownTo: "باقي {t} على أحسن وقت",
+  F.bestNow: "دابا هو أحسن وقت، حتى {end}",
+  F.nearbySpots: "بلايص قراب ليك",
+  F.openMap: "حل الخريطة",
   F.fishZone: "الحوت غالبا بين {a} و {b}",
   F.sonarBasis: "تقدير لهاد البلاصة دابا، مبني على حرارة الما ({w})، صفا الما، الضو، ومؤشر الأشعة فوق البنفسجية ({uv}).",
   F.background: "الخلفية",
@@ -214,6 +226,10 @@ const Map<F, String> _ar = {
 };
 
 const Map<F, String> _fr = {
+  F.countdownTo: "Encore {t} avant le meilleur moment",
+  F.bestNow: "C'est le meilleur moment, jusqu'à {end}",
+  F.nearbySpots: "Spots près de vous",
+  F.openMap: "Ouvrir la carte",
   F.fishZone: "Poissons probablement entre {a} et {b}",
   F.sonarBasis: "Estimation pour ce lieu en ce moment, d'après la température de l'eau ({w}), la clarté, la lumière et l'indice UV ({uv}).",
   F.background: "Arrière-plan",
@@ -281,6 +297,10 @@ const Map<F, String> _fr = {
 };
 
 const Map<F, String> _es = {
+  F.countdownTo: "Faltan {t} para la mejor hora",
+  F.bestNow: "Ahora es la mejor hora, hasta las {end}",
+  F.nearbySpots: "Spots cerca de ti",
+  F.openMap: "Abrir el mapa",
   F.fishZone: "Peces probablemente entre {a} y {b}",
   F.sonarBasis: "Estimación para este lugar ahora, según la temperatura del agua ({w}), la claridad, la luz y el índice UV ({uv}).",
   F.background: "Fondo",
@@ -348,6 +368,10 @@ const Map<F, String> _es = {
 };
 
 const Map<F, String> _de = {
+  F.countdownTo: "Noch {t} bis zur besten Zeit",
+  F.bestNow: "Jetzt ist die beste Zeit, bis {end}",
+  F.nearbySpots: "Spots in deiner Nähe",
+  F.openMap: "Karte öffnen",
   F.fishZone: "Fische wahrscheinlich zwischen {a} und {b}",
   F.sonarBasis: "Schätzung für diesen Ort jetzt, aus Wassertemperatur ({w}), Sichttiefe, Tageslicht und UV-Index ({uv}).",
   F.background: "Hintergrund",
@@ -415,6 +439,10 @@ const Map<F, String> _de = {
 };
 
 const Map<F, String> _pt = {
+  F.countdownTo: "Faltam {t} para a melhor hora",
+  F.bestNow: "Agora é a melhor hora, até {end}",
+  F.nearbySpots: "Spots perto de você",
+  F.openMap: "Abrir o mapa",
   F.fishZone: "Peixes provavelmente entre {a} e {b}",
   F.sonarBasis: "Estimativa para este local agora, com base na temperatura da água ({w}), transparência, luz e índice UV ({uv}).",
   F.background: "Fundo",
@@ -482,6 +510,10 @@ const Map<F, String> _pt = {
 };
 
 const Map<F, String> _ja = {
+  F.countdownTo: "ベストタイムまであと{t}",
+  F.bestNow: "今がベストタイム（{end}まで）",
+  F.nearbySpots: "近くのポイント",
+  F.openMap: "地図を開く",
   F.fishZone: "魚はおそらく{a}〜{b}",
   F.sonarBasis: "この場所の現在の推定です。水温（{w}）、透明度、日照、UV指数（{uv}）に基づきます。",
   F.background: "背景",
@@ -549,6 +581,10 @@ const Map<F, String> _ja = {
 };
 
 const Map<F, String> _ru = {
+  F.countdownTo: "До лучшего времени {t}",
+  F.bestNow: "Сейчас лучшее время, до {end}",
+  F.nearbySpots: "Места рядом",
+  F.openMap: "Открыть карту",
   F.fishZone: "Рыба скорее всего на {a}–{b}",
   F.sonarBasis: "Оценка для этого места сейчас: по температуре воды ({w}), прозрачности, освещённости и УФ-индексу ({uv}).",
   F.background: "Фон",
@@ -616,6 +652,10 @@ const Map<F, String> _ru = {
 };
 
 const Map<F, String> _it = {
+  F.countdownTo: "Mancano {t} al momento migliore",
+  F.bestNow: "Ora è il momento migliore, fino alle {end}",
+  F.nearbySpots: "Spot vicino a te",
+  F.openMap: "Apri la mappa",
   F.fishZone: "Pesci probabilmente tra {a} e {b}",
   F.sonarBasis: "Stima per questo luogo ora, basata su temperatura dell'acqua ({w}), limpidezza, luce e indice UV ({uv}).",
   F.background: "Sfondo",
@@ -683,6 +723,10 @@ const Map<F, String> _it = {
 };
 
 const Map<F, String> _ko = {
+  F.countdownTo: "최적 시간까지 {t}",
+  F.bestNow: "지금이 최적 시간, {end}까지",
+  F.nearbySpots: "내 주변 포인트",
+  F.openMap: "지도 열기",
   F.fishZone: "물고기는 아마 {a}~{b}",
   F.sonarBasis: "지금 이 장소의 추정치입니다. 수온({w}), 투명도, 일조, 자외선 지수({uv}) 기준.",
   F.background: "배경",
