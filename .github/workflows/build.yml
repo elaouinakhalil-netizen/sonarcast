@@ -81,9 +81,9 @@ jobs:
           t = p.read_text()
           if "keystoreProperties" not in t:
               head = (
-                  "val keystoreProperties = java.util.Properties()\n"
+                  "val keystoreProperties = Properties()\n"
                   "val keystorePropertiesFile = rootProject.file(\"key.properties\")\n"
-                  "if (keystorePropertiesFile.exists()) { keystoreProperties.load(java.io.FileInputStream(keystorePropertiesFile)) }\n\n"
+                  "if (keystorePropertiesFile.exists()) { keystoreProperties.load(FileInputStream(keystorePropertiesFile)) }\n\n"
               )
               cfg = (
                   "android {\n"
@@ -98,6 +98,7 @@ jobs:
               )
               i = t.find("android {")
               t = t[:i] + head + cfg + t[i + len("android {\n"):]
+              t = "import java.io.FileInputStream\nimport java.util.Properties\n\n" + t
               t = t.replace('signingConfig = signingConfigs.getByName("debug")', 'signingConfig = signingConfigs.getByName("release")')
               p.write_text(t)
           print(t)
