@@ -87,8 +87,17 @@ class HomeController extends ChangeNotifier {
     notifyListeners();
 
     try {
-      if (_snapshot == null) await _paintFromMemory();
+      // 1. Paint at once from the last known place (saved data, refreshed in
+      //    the background) while the phone looks for its position.
+      final remembered = _location.rememberedFix;
+      final early = (_snapshot == null && remembered != null)
+          ? _show(remembered.latitude!, remembered.longitude!, preferCache: true, place: _location.rememberedPlace)
+              .catchError((Object _) {})
+          : null;
+
+      // 2. Position (last fix of the phone, else a quick network fix).
       final location = await _location.current(forceRefresh: force);
+      await early;
       if (!location.ok) {
         _locationFailure = location.failure;
         if (_snapshot == null) _status = HomeStatus.error;
@@ -96,16 +105,11 @@ class HomeController extends ChangeNotifier {
       }
       _locationFailure = null;
 
-      final lat = location.latitude!;
-      final lon = location.longitude!;
-      final conditionsFuture = _weather.fetch(lat, lon);
-      final placeFuture = _location.placeFor(lat, lon);
-      final conditions = await conditionsFuture;
-      final place = await placeFuture;
-
-      _snapshot = HomeSnapshot.derive(conditions: conditions, place: place);
+      // 3. Live data for where we really are. Served from cache when it is
+      //    under 20 minutes old, so this is usually instant.
+      await _show(location.latitude!, location.longitude!, place: _snapshot?.place);
       _networkError = false;
-      _status = HomeStatus.ready;
+      _updatePlace(location.latitude!, location.longitude!);
     } catch (error, stack) {
       debugPrint('Home refresh failed: $error\n$stack');
       _networkError = true;
@@ -116,22 +120,22 @@ class HomeController extends ChangeNotifier {
     }
   }
 
-  /// First launch of the day: show the last known place and its saved
-  /// conditions straight away, then let [refresh] replace them with live data.
-  Future<void> _paintFromMemory() async {
-    final fix = _location.rememberedFix;
-    if (fix == null) return;
-    try {
-      final conditions = await _weather
-          .fetch(fix.latitude!, fix.longitude!, preferCache: true)
-          .timeout(const Duration(seconds: 3));
-      if (_snapshot != null) return;
-      _snapshot = HomeSnapshot.derive(conditions: conditions, place: _location.rememberedPlace);
-      _status = HomeStatus.ready;
+  Future<void> _show(double lat, double lon, {bool preferCache = false, PlaceInfo? place}) async {
+    final conditions = await _weather.fetch(lat, lon, preferCache: preferCache);
+    _snapshot = HomeSnapshot.derive(conditions: conditions, place: place ?? _snapshot?.place);
+    _status = HomeStatus.ready;
+    notifyListeners();
+  }
+
+  /// The place name comes from the phone's geocoder, which can be slow: it
+  /// never holds the data back, it just fills in when ready.
+  void _updatePlace(double lat, double lon) {
+    _location.placeFor(lat, lon).timeout(const Duration(seconds: 6), onTimeout: () => null).then((place) {
+      final snap = _snapshot;
+      if (place == null || snap == null) return;
+      _snapshot = HomeSnapshot.derive(conditions: snap.conditions, place: place);
       notifyListeners();
-    } catch (_) {
-      // Nothing saved yet: the normal path below fills the screen.
-    }
+    }).catchError((Object _) {});
   }
 
   @override

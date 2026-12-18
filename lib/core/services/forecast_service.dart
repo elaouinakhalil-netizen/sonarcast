@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../models/forecast.dart';
 import '../models/tide.dart';
 import '../utils/spot_time.dart';
+import 'cached_http_client.dart';
 import 'tide_service.dart';
 
 class ForecastException implements Exception {
@@ -27,9 +28,14 @@ class ForecastService {
   final TideService _tides;
   static const _timeout = Duration(seconds: 20);
 
-  Future<Forecast15> fetch(double latitude, double longitude, {int days = 15}) async {
-    final lat = latitude.toStringAsFixed(4);
-    final lon = longitude.toStringAsFixed(4);
+  /// [preferCache] returns the last saved forecast at once (refreshed in the
+  /// background), so the screen fills before GPS and network answer.
+  Future<Forecast15> fetch(double latitude, double longitude, {int days = 15, bool preferCache = false}) async {
+    // ~1 km grid: weather models are coarser than that, and nearby fixes then
+    // share one cached answer instead of downloading again.
+    final lat = latitude.toStringAsFixed(2);
+    final lon = longitude.toStringAsFixed(2);
+    final headers = preferCache ? const {kPreferCacheHeader: '1'} : const <String, String>{};
 
     final forecastUri = Uri.https('api.open-meteo.com', '/v1/forecast', {
       'latitude': lat,
@@ -52,8 +58,8 @@ class ForecastService {
       'forecast_days': '$days',
     });
 
-    final forecastFuture = _getJson(forecastUri);
-    final marineFuture = _getJsonOrNull(marineUri);
+    final forecastFuture = _getJson(forecastUri, headers);
+    final marineFuture = _getJsonOrNull(marineUri, headers);
     final forecast = await forecastFuture;
     final marine = await marineFuture;
 
@@ -174,10 +180,10 @@ class ForecastService {
     );
   }
 
-  Future<Map<String, dynamic>> _getJson(Uri uri) async {
+  Future<Map<String, dynamic>> _getJson(Uri uri, [Map<String, String> headers = const {}]) async {
     final http.Response response;
     try {
-      response = await _client.get(uri).timeout(_timeout);
+      response = await _client.get(uri, headers: {...headers}).timeout(_timeout);
     } on TimeoutException {
       throw const ForecastException('Request timed out');
     } catch (e) {
@@ -189,9 +195,9 @@ class ForecastService {
     return decoded;
   }
 
-  Future<Map<String, dynamic>?> _getJsonOrNull(Uri uri) async {
+  Future<Map<String, dynamic>?> _getJsonOrNull(Uri uri, [Map<String, String> headers = const {}]) async {
     try {
-      return await _getJson(uri);
+      return await _getJson(uri, headers);
     } catch (_) {
       return null;
     }

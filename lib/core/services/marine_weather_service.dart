@@ -31,8 +31,9 @@ class MarineWeatherService {
   /// [preferCache] returns the last saved copy at once (refreshed in the
   /// background) so the app can paint before GPS and network answer.
   Future<MarineConditions> fetch(double latitude, double longitude, {bool preferCache = false}) async {
-    final lat = latitude.toStringAsFixed(4);
-    final lon = longitude.toStringAsFixed(4);
+    // ~1 km grid: nearby GPS fixes share one cached answer.
+    final lat = latitude.toStringAsFixed(2);
+    final lon = longitude.toStringAsFixed(2);
 
     final forecastUri = Uri.https('api.open-meteo.com', '/v1/forecast', {
       'latitude': lat,

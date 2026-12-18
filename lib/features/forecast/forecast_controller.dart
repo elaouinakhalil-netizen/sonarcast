@@ -96,6 +96,20 @@ class ForecastController extends ChangeNotifier {
         lat = target.latitude;
         lon = target.longitude;
       } else {
+        // Fill the screen at once from the last known place's saved forecast.
+        final remembered = _location.rememberedFix;
+        if (_forecast == null && remembered != null) {
+          try {
+            final quick = await _service.fetch(remembered.latitude!, remembered.longitude!, preferCache: true);
+            _forecast = quick;
+            _place = _location.rememberedPlace;
+            _insights = [for (final day in quick.days) _buildInsight(quick, day)];
+            _status = ForecastStatus.ready;
+            notifyListeners();
+          } catch (_) {
+            // Nothing saved yet: the live path below fills the screen.
+          }
+        }
         final loc = await _location.current(forceRefresh: force);
         if (!loc.ok) {
           _locationFailure = loc.failure;
@@ -109,7 +123,9 @@ class ForecastController extends ChangeNotifier {
       final forecastFuture = _service.fetch(lat, lon);
       final placeFuture = target != null
           ? Future<PlaceInfo?>.value(PlaceInfo(locality: target.name))
-          : _location.placeFor(lat, lon);
+          : _location
+              .placeFor(lat, lon)
+              .timeout(const Duration(seconds: 4), onTimeout: () => _place ?? _location.rememberedPlace);
       final forecast = await forecastFuture;
       _place = await placeFuture;
 
